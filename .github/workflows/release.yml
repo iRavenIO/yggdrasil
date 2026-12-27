@@ -62,3 +62,14 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Yggdrasil $GITHUB_REF_NAME" --notes "The image is \`$IMAGE\`.
 
           Check it with \`gh attestation verify oci://$IMAGE --owner iRavenIO\`. The charts that install it are in [asgard](https://github.com/iRavenIO/asgard); what is new is in its [releases](https://github.com/iRavenIO/asgard/blob/main/docs/releases.md)."
+
+  file:
+    name: Image as a file
+    needs: image
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      packages: read
+    uses: ./.github/workflows/image-file.yml
+    with:
+      release: ${{ github.ref_name }}
