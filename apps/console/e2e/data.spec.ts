@@ -15,7 +15,7 @@ test.beforeAll(async () => {
   console_ = await serveConsole();
 });
 test.afterAll(() => console_?.stop());
-test.use({ timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
+test.use({ timezoneId: 'Europe/Amsterdam', locale: 'en-GB' });
 
 const day = '2026-12-20T09:30:00.000Z';
 interface Entry {

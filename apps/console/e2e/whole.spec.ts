@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   console_ = await serveConsole();
 });
 test.afterAll(() => console_?.stop());
-test.use({ timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
+test.use({ timezoneId: 'Europe/Amsterdam', locale: 'en-GB' });
 
 const order = [
   'access',
@@ -232,10 +232,12 @@ for (const width of [320, 1440]) {
       await sound(page);
       await shot(page, `whole-unknown-${look}-${width}`);
 
-      // The steps are next, one Tab each, and open and close by the keyboard.
+      // The steps come after the form, one Tab each, and open and close by the keyboard.
       const steps = page.getByRole('list', { name: 'Step by step' });
       const first = steps.locator('details').first();
-      await page.keyboard.press('Tab');
+      const atFirst = () =>
+        first.locator('summary').evaluate((one) => one === document.activeElement);
+      for (let n = 0; n < 60 && !(await atFirst()); n += 1) await page.keyboard.press('Tab');
       await expect(first.locator('summary')).toBeFocused();
       await expect(first).toHaveAttribute('open', '');
       await page.keyboard.press('Enter');
@@ -351,6 +353,7 @@ test('the body is in no storage, address or title, and is gone after leaving and
     });
   expect(await kept()).not.toContain(secret);
   await page.getByRole('link', { name: 'Rules', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Leave and drop the change' }).click();
   await page.getByRole('heading', { level: 1, name: 'Rules' }).waitFor();
   expect(await kept()).not.toContain(secret);
   await page.goBack();

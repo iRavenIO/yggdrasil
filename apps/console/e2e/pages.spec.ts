@@ -89,6 +89,12 @@ const answers: Record<string, unknown> = {
       setting('heimdall.token.attribute_names', 'list', [long]),
     ],
   },
+  '/odin/v1/settings/heimdall.members.roles': {
+    key: 'heimdall.members.roles',
+    value: ['admin', 'viewer', 'end-user'],
+    default: ['admin', 'viewer', 'end-user'],
+    changed: false,
+  },
   '/odin/v1/resources': {
     resources: [{ name: 'mail', kind: 'setting', fields: {}, status: 'ok', last_test: null }],
   },
@@ -116,6 +122,7 @@ const answers: Record<string, unknown> = {
   '/heimdall/v1/users/usr_1': { ...user, id: 'usr_1' },
   '/heimdall/v1/users/usr_9/sessions': { sessions: [] },
   '/heimdall/v1/users/usr_9/keys': { keys: [key] },
+  '/heimdall/v1/user-attributes': { attributes: [] },
   '/heimdall/v1/groups': {
     groups: [{ id: 'grp_1', name: `Ops ${long}`, members: 1, created_at: at }],
   },

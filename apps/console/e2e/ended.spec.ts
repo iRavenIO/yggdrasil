@@ -23,16 +23,14 @@ for (const scheme of ['light', 'dark'] as const) {
       const field = page.locator('textarea').first();
       await field.fill('half a sentence');
       // From here on the session is over: the next request finds that out.
-      await page
-        .context()
-        .route(/\/(heimdall|odin|huginn|saga|muninn)\//, (route) =>
-          route.request().url().endsWith('/heimdall/token')
-            ? route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
-            : route.fulfill({
-                status: 401,
-                json: { error: { code: 'unauthorized', message: 'x' } },
-              }),
-        );
+      await page.context().route(/\/(heimdall|odin|huginn|saga|muninn)\//, (route) =>
+        route.request().url().endsWith('/heimdall/token')
+          ? route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
+          : route.fulfill({
+              status: 401,
+              json: { error: { code: 'unauthorized', message: 'x' } },
+            }),
+      );
       await page.clock.fastForward('11:00');
       const dialog = page.getByRole('dialog', { name: 'Your session ended' });
       await expect(dialog).toBeVisible();

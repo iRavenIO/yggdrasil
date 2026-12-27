@@ -42,7 +42,8 @@ async function open(page: Page, path: string, look = 'light', width = 1440, heig
   });
   await page.goto(`${console_.origin}/console${path}`);
   // On the usage page the days stand behind the first chip of the row.
-  if (path.startsWith('/usage')) await page.getByRole('button', { name: /^Days: / }).click();
+  if (path.startsWith('/usage'))
+    await page.getByRole('button', { name: /^(Days|Tage|Dagen): / }).click();
 }
 
 const usage = '/usage?from=2026-10-19&to=2026-10-25';
@@ -211,17 +212,17 @@ test('a page past the last day goes to it, and to a closed month is refused in w
   expect(await focusedDay(page)).toBe('2026-10-28');
 });
 
-for (const [locale, first, month, value] of [
-  ['en-US', 'Sun', 'October 2026', 'Oct 19, 2026'],
-  ['de-DE', 'Mo', 'Oktober 2026', '19.10.2026'],
-  ['nl-NL', 'ma', 'oktober 2026', '19 okt 2026'],
+for (const [locale, first, month, value, days, start, calendar] of [
+  ['en-US', 'Sun', 'October 2026', 'Oct 19, 2026', 'Days', 'Start', 'Calendar'],
+  ['de-DE', 'Mo', 'Oktober 2026', '19.10.2026', 'Tage', 'Beginn', 'Kalender'],
+  ['nl-NL', 'ma', 'oktober 2026', '19 okt 2026', 'Dagen', 'Begin', 'Kalender'],
 ] as const) {
   test.describe(locale, () => {
     test.use({ locale });
     test('names and the first day of the week', async ({ page }) => {
       await open(page, usage, 'light', 320);
-      await expect(page.getByRole('textbox', { name: 'Days Start' })).toHaveValue(value);
-      await page.getByRole('button', { name: 'Calendar Days' }).click();
+      await expect(page.getByRole('textbox', { name: `${days} ${start}` })).toHaveValue(value);
+      await page.getByRole('button', { name: `${calendar} ${days}` }).click();
       await expect(page.getByRole('grid', { name: month })).toBeVisible();
       await expect(page.locator('[role="grid"] th').first()).toHaveText(first);
       await shot(page, `language-${locale}-320`);

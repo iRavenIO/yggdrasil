@@ -16,7 +16,7 @@ test.beforeAll(async () => {
 test.afterAll(() => console_?.stop());
 test.use({
   timezoneId: 'Europe/Amsterdam',
-  locale: 'nl-NL',
+  locale: 'en-GB',
   permissions: ['clipboard-read', 'clipboard-write'],
 });
 
@@ -343,8 +343,12 @@ test('a reader sees who can make a key, and can call', async ({ page }) => {
   await shot(page, 'reader-light-1440');
 });
 
-// The words are English; the browser's language gives the form of dates, and must break nothing.
-for (const locale of ['en-GB', 'de-DE', 'nl-NL']) {
+// The browser's language gives the words and the form of dates, and must break nothing.
+for (const [locale, trace] of [
+  ['en-GB', 'Open the trace'],
+  ['de-DE', 'Den Trace öffnen'],
+  ['nl-NL', 'De trace openen'],
+] as const) {
   test.describe(locale, () => {
     test.use({ locale });
     test('shows the steps at 320 px', async ({ page }) => {
@@ -353,7 +357,7 @@ for (const locale of ['en-GB', 'de-DE', 'nl-NL']) {
       fake.sent = 1;
       await page.reload();
       const main = page.getByRole('main');
-      await main.getByRole('link', { name: 'Open the trace' }).waitFor();
+      await main.getByRole('link', { name: trace }).waitFor();
       await whole(page);
       await sound(page);
       await shot(page, `language-${locale}-320`);

@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   console_ = await serveConsole();
 });
 test.afterAll(() => console_?.stop());
-test.use({ timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
+test.use({ timezoneId: 'Europe/Amsterdam', locale: 'en-GB' });
 
 const guard = {
   id: 'grd_1',
