@@ -19,3 +19,5 @@ Used by: the sidebar of the console.
 Test: `npx vitest run packages/ui/src/logo/`.
 
 Rules that hold for all components: [packages/ui](../../README.md).
+
+The iRaven raven mark was drawn for iRaven. © iRaven. It is not covered by the Apache licence of the code.

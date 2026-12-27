@@ -130,7 +130,8 @@ describe('the maker', () => {
     await show(log, '/keys/key_2', 'reader');
     const dialog = await screen.findByRole('dialog');
     within(dialog).getByText('key_2');
-    within(dialog).getByText('Not a member now (usr_9)');
+    // Who made it is asked by itself and comes later.
+    await within(dialog).findByText('Not a member now (usr_9)');
   });
 });
 
