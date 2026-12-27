@@ -1,0 +1,14 @@
+Subject: U bent uitgenodigd voor de console van {{brand_name}}
+
+U bent uitgenodigd voor de console
+
+U bent uitgenodigd om {{brand_name}} mee te beheren.
+
+Uw rol: {{role}}
+
+Uitnodiging accepteren:
+{{link}}
+
+Verwachtte u deze uitnodiging niet, negeer dan dit bericht.
+
+{{brand_name}}

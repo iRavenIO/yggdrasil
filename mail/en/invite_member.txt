@@ -1,0 +1,14 @@
+Subject: You are invited to the console of {{brand_name}}
+
+You are invited to the console
+
+You are invited to help run {{brand_name}}.
+
+Your role: {{role}}
+
+Accept the invitation:
+{{link}}
+
+If you did not expect this invitation, ignore this message.
+
+{{brand_name}}

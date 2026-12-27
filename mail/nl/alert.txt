@@ -1,0 +1,20 @@
+Subject: {{brand_name}}: een melding vraagt uw aandacht
+
+Een melding vraagt uw aandacht
+
+{{brand_name}} heeft een melding gegeven.
+
+{{alert_key}}
+
+Ernst: {{severity}}
+Begonnen: {{started_at}}
+Betreft: {{about}}
+Bedrag: {{amount}}
+Grens: {{limit}}
+
+Meldingen bekijken:
+{{link}}
+
+U krijgt dit bericht vanwege uw rol.
+
+{{brand_name}}

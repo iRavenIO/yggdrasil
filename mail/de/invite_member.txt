@@ -1,0 +1,14 @@
+Subject: Sie sind zur Konsole von {{brand_name}} eingeladen
+
+Sie sind zur Konsole eingeladen
+
+Sie sind eingeladen, {{brand_name}} mit zu verwalten.
+
+Ihre Rolle: {{role}}
+
+Einladung annehmen:
+{{link}}
+
+Wenn Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht.
+
+{{brand_name}}

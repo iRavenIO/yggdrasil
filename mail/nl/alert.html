@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{brand_name}}: een melding vraagt uw aandacht</title>
+<style>
+:root { color-scheme: light dark; }
+.v-- { display: none !important; }
+.s-critical .s, .s-Kritiek .s { background-color: [[light.danger-subtle]] !important; color: [[light.danger]] !important; }
+.s-warning .s, .s-Waarschuwing .s { background-color: [[light.warning-subtle]] !important; color: [[light.warning]] !important; }
+.s-info .s, .s-Ter .s { background-color: [[light.info-subtle]] !important; color: [[light.info]] !important; }
+@media (prefers-color-scheme: dark) {
+  .bg { background-color: [[dark.background]] !important; }
+  .card { background-color: [[dark.card]] !important; border-color: [[dark.border]] !important; }
+  .t { color: [[dark.text]] !important; }
+  .m { color: [[dark.text-muted]] !important; }
+  .l { color: [[dark.link]] !important; }
+  .a { background-color: [[dark.primary]] !important; background-color: {{brand_accent}} !important; }
+  .o { color: [[dark.primary-text]] !important; color: {{brand_on_accent}} !important; }
+  .s { background-color: [[dark.background]] !important; color: [[dark.text]] !important; }
+  .s-critical .s, .s-Kritiek .s { background-color: [[dark.danger-subtle]] !important; color: [[dark.danger]] !important; }
+  .s-warning .s, .s-Waarschuwing .s { background-color: [[dark.warning-subtle]] !important; color: [[dark.warning]] !important; }
+  .s-info .s, .s-Ter .s { background-color: [[dark.info-subtle]] !important; color: [[dark.info]] !important; }
+  .on-light { display: none !important; }
+  .on-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="bg" style="overflow-wrap:anywhere;margin:0;padding:0;background-color:[[light.background]]">
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:[[light.background]]">
+<tr><td align="center" style="padding:32px 8px">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:[[light.card]];border:1px solid [[light.border]];border-radius:16px;border-collapse:separate">
+<tr><td align="left" style="padding:32px 24px">
+<img class="on-light" src="{{brand_logo_url}}" alt="" style="display:block;max-width:180px;max-height:48px;border:0;margin:0 0 8px">
+<img class="on-dark" src="{{brand_logo_dark_url}}" alt="" style="display:none;max-width:180px;max-height:48px;border:0;margin:0 0 8px;mso-hide:all">
+<p class="m" style="margin:0 0 24px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:[[light.text-muted]];overflow-wrap:anywhere">{{brand_name}}</p>
+<p class="s-{{severity}}" style="margin:0 0 16px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px"><span class="s" style="display:inline-block;padding:4px 8px;border-radius:6px;font-weight:bold;background-color:[[light.background]];color:[[light.text]]"><span aria-hidden="true">&#x26A0;&#xFE0E;</span> {{severity}}</span></p>
+<h1 class="t" style="margin:0 0 16px;font-family:'Schibsted Grotesk',Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:27px;font-weight:bold;line-height:32px;color:[[light.text]];overflow-wrap:anywhere">Een melding vraagt uw aandacht</h1>
+<p class="t" style="margin:0 0 16px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">{{brand_name}} heeft een melding gegeven.</p>
+<p class="t" style="margin:0 0 16px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-weight:bold;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">{{alert_key}}</p>
+<!-- A template has no condition: the value of severity is a class, and a value "-" hides its row. -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+<tr class="r v-{{started_at}}">
+<td class="m" valign="top" width="96" style="width:96px;padding:0 8px 8px 0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text-muted]]">Begonnen:</td>
+<td class="t" valign="top" style="padding:0 0 8px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">{{started_at}}</td>
+</tr>
+<tr class="r v-{{about}}">
+<td class="m" valign="top" width="96" style="width:96px;padding:0 8px 8px 0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text-muted]]">Betreft:</td>
+<td class="t" valign="top" style="padding:0 0 8px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">{{about}}</td>
+</tr>
+<tr class="r v-{{amount}}">
+<td class="m" valign="top" width="96" style="width:96px;padding:0 8px 8px 0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text-muted]]">Bedrag:</td>
+<td class="t" valign="top" style="padding:0 0 8px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">{{amount}}</td>
+</tr>
+<tr class="r v-{{limit}}">
+<td class="m" valign="top" width="96" style="width:96px;padding:0 8px 8px 0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text-muted]]">Grens:</td>
+<td class="t" valign="top" style="padding:0 0 8px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">{{limit}}</td>
+</tr>
+</table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">
+<tr><td class="a" style="border-radius:999px;background-color:[[light.primary]];background-color:{{brand_accent}}">
+<a class="o" href="{{link}}" style="display:block;padding:12px 24px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:bold;line-height:20px;color:[[light.primary-text]];color:{{brand_on_accent}};text-decoration:none">Meldingen bekijken</a>
+</td></tr>
+</table>
+<p class="m" style="margin:0 0 4px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:[[light.text-muted]];overflow-wrap:anywhere">Of open dit adres:</p>
+<p style="margin:0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;word-break:break-all"><a class="l" href="{{link}}" style="color:[[light.link]];text-decoration:underline">{{link}}</a></p>
+<p class="m" style="margin:32px 0 0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:[[light.text-muted]];overflow-wrap:anywhere">U krijgt dit bericht vanwege uw rol.</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

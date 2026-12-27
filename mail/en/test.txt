@@ -1,0 +1,9 @@
+Subject: {{brand_name}}: this is a test message
+
+Mail works
+
+{{brand_name}} sent this message to test its mail settings.
+
+You can ignore this message.
+
+{{brand_name}}

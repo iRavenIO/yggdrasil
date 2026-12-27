@@ -1,0 +1,1914 @@
+openapi: 3.1.0
+info:
+  title: Muninn
+  version: "0.0.0"
+  license:
+    name: Apache-2.0
+paths:
+  /muninn/v1/spaces:
+    get:
+      summary: The spaces the caller may reach.
+      description: "The caller own space and the shared spaces it may read. Makes no space."
+      responses:
+        "200":
+          description: the spaces
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}:
+    get:
+      summary: The numbers of a space.
+      description: "Needs no right to the content and writes no access record. As with every route that names the caller own space, the first use makes it. 503 space_not_made when its template cannot be applied: an administrator has been told, and the next request tries again. 409 space_not_opened, here and on every route of a user own space, when its key is missing although it has something: nothing is changed, and an administrator has been told."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+      responses:
+        "200":
+          description: the numbers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceNumbers" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/files:
+    get:
+      summary: The files, ordered by path, a page at a time.
+      description: "A member opening is recorded. 400 invalid_request for a wrong filter, limit or cursor."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: prefix, in: query, required: false, schema: { type: string } }
+        - { name: kind, in: query, required: false, schema: { type: string, enum: [note, table, vectors, text, blob] } }
+        - { name: trash, in: query, required: false, schema: { type: string, enum: ["0", "1"] }, description: "1 lists only the trash" }
+        - { name: after, in: query, required: false, schema: { type: string }, description: "next_after of the page before" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/spaces:
+    get:
+      summary: The numbers of the users' spaces, a page at a time.
+      description: "For a member, or a key with muninn.spaces.read. Numbers only, never a path. A space appears with its first write, or with the daily work after the cache was emptied. 400 invalid_request for a wrong sort, limit or cursor."
+      parameters:
+        - { name: sort, in: query, required: false, schema: { type: string, enum: [user, files, bytes, changed_at], default: user }, description: "user ascending; the others the largest or newest first" }
+        - { name: cursor, in: query, required: false, schema: { type: string }, description: "next_cursor of the page before" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [spaces, next_cursor]
+                properties:
+                  spaces:
+                    type: array
+                    items:
+                      type: object
+                      required: [user, files, bytes, changed_at]
+                      properties:
+                        user: { type: string }
+                        files: { type: [integer, "null"], description: "null where the release before wrote the entry" }
+                        bytes: { type: integer }
+                        changed_at: { type: [string, "null"], format: date-time }
+                      additionalProperties: false
+                  next_cursor: { type: [string, "null"] }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/files/{file}/facts:
+    get:
+      summary: What the listing says of one file, also of one in the trash.
+      description: "A member opening is recorded. 404 file_not_found."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+      responses:
+        "200":
+          description: the file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/files/{file}:
+    get:
+      summary: The bytes of a file.
+      description: "Streamed. HEAD answers the headers alone. Always Content-Disposition attachment, X-Content-Type-Options nosniff and Content-Security-Policy sandbox. Content-Type is one of text/plain, text/markdown, text/csv, application/json, application/pdf, image/png, image/jpeg, image/gif, image/webp, else application/octet-stream. A download that meets a damaged piece after bytes went out breaks the connection. A caller who takes nothing for 2 minutes is broken off. At most 16 downloads of one caller at a time in one copy of the service; more is 429 rate_limited with Retry-After. One byte range is honoured; several ranges or a malformed one give the whole file; If-Range takes the ETag."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+        - { name: version, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: Range, in: header, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: the whole file
+          headers: &download
+            odin-version: { schema: { type: integer } }
+            odin-file-id: { schema: { type: string } }
+            ETag: { description: the SHA-256 in quotes, schema: { type: string } }
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "206":
+          description: the range
+          headers: *download
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "416":
+          description: the range begins past the end, or the file is empty. No body; Content-Range is bytes */size.
+        "default": { $ref: "#/components/responses/Error" }
+    put:
+      summary: Writes a file.
+      description: "The path form of {file} only. Content-Length is required. A note (.md) of at most 4 MiB is read for its links, tags and front matter; a larger one is stored and not read. 400 invalid_request for a stated reference that the writer may not make; why is not told. 404 file_not_found for a version that is not there; 400 path_invalid with details.reason. A base that is not the newest version is 409 version_conflict with details.file and details.version. 413 file_too_large (muninn.file.max_mb) and 413 space_full (muninn.space.max_mb or muninn.shared.max_mb) are answered from the declared length, and nothing of a refused body is kept."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+        - { name: odin-base, in: header, required: true, schema: { type: integer, minimum: 0 }, description: "the newest version of the file as the caller knows it; 0 to make one" }
+        - { name: odin-kind, in: header, required: false, schema: { type: string, enum: [note, table, vectors, text, blob] } }
+        - { name: odin-refs, in: header, required: false, schema: { type: string }, description: "the files this version refers to, separated by commas: a fil_ id of this space, or odin-file://<space>/<file id>[@<version>] for a file of another space the writer may read; at most 1000, of them 100 of other spaces" }
+        - { name: Content-Type, in: header, required: false, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeat within 24 hours answers the first commit; another request under it is 409 idempotency_conflict" }
+      requestBody:
+        required: true
+        content:
+          "*/*":
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: made
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileWritten" }
+        "200":
+          description: a new version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileWritten" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: To the trash, or with purge=true gone for good.
+      description: "A purge commits and then removes every object of the file before the answer. A base that is not the newest version is 409 version_conflict with details.file and details.version."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+        - { name: odin-base, in: header, required: true, schema: { type: integer, minimum: 0 }, description: "the newest version of the file as the caller knows it; 0 to make one" }
+        - { name: purge, in: query, required: false, schema: { type: string, enum: ["true", "false"] } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeat within 24 hours answers the first commit; another request under it is 409 idempotency_conflict" }
+      responses:
+        "200":
+          description: the commit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Committed" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/files/{file}/versions:
+    get:
+      summary: The versions of a file that are kept.
+      description: "A member opening is recorded."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+      responses:
+        "200":
+          description: oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/files/{file}/move:
+    post:
+      summary: A new path.
+      description: "A base that is not the newest version is 409 version_conflict with details.file and details.version. 400 path_invalid with details.reason taken or case_clash among others."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeat within 24 hours answers the first commit; another request under it is 409 idempotency_conflict" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [path, base], additionalProperties: false, properties: { path: { type: string }, base: { type: integer } } }
+      responses:
+        "200":
+          description: moved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileWritten" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/files/{file}/restore:
+    post:
+      summary: Out of the trash, or an older version made the newest.
+      description: "Without version the file must be in the trash. A base that is not the newest version is 409 version_conflict with details.file and details.version. 413 space_full as for a write."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeat within 24 hours answers the first commit; another request under it is 409 idempotency_conflict" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [base], additionalProperties: false, properties: { base: { type: integer }, version: { type: integer, minimum: 1 } } }
+      responses:
+        "200":
+          description: restored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileWritten" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/commits:
+    post:
+      summary: Several changes, all or nothing.
+      description: "The part changes first, then exactly one part for each put, in the order of the list, each as long as its size. At most 100 changes. A part that is missing, extra, out of order, longer or shorter than its size, or a list over 256 KB or over 100 changes, is 400 invalid_request. A base that is not the newest version is 409 version_conflict with details.file and details.version. 413 file_too_large (muninn.file.max_mb) and 413 space_full (muninn.space.max_mb or muninn.shared.max_mb) are answered from the declared length, and nothing of a refused body is kept."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeat within 24 hours answers the first commit; another request under it is 409 idempotency_conflict" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [changes]
+              properties:
+                changes:
+                  description: "the first part, at most 256 KB"
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/Change" }
+              additionalProperties: { type: string, format: binary }
+      responses:
+        "200":
+          description: the commit and its files
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CommitResult" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{user}/access/requests:
+    get:
+      summary: How the member's own newest request to this user stands.
+      description: "For a member with muninn.content.read, signed in themselves, and only their own request. request is null when there is none. retry_after is the seconds before they may ask again after a no, else 0."
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the request
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request]
+                properties:
+                  request:
+                    type: [object, "null"]
+                    required: [state, asked_at, until, retry_after]
+                    properties:
+                      state: { type: string, enum: [asked, granted, refused, ended] }
+                      asked_at: { type: string, format: date-time }
+                      until: { type: [string, "null"], format: date-time }
+                      retry_after: { type: integer, minimum: 0 }
+                    additionalProperties: false
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A member with muninn.content.read asks to see a user's content (consent only).
+      description: "One request is open per member and user; asking again gives it. After a no, 429 rate_limited with Retry-After for 24 hours. Takes Idempotency-Key. A member's own sign-in only."
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 500 }
+              additionalProperties: false
+      responses:
+        "201":
+          description: the open request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessRequest" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/me/access/requests:
+    get:
+      summary: What members asked of the signed-in user, newest first, at most 100.
+      description: "The user's own sign-in only: no key and no other application."
+      responses:
+        "200":
+          description: the requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessRequestList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/me/access/requests/{id}/answer:
+    post:
+      summary: The user answers yes or no.
+      description: "A yes names the hours the user was shown, as the list of requests gives them, and holds that long. Without them, or outside 1 to 168, 400 invalid_request with field hours. When muninn.members.consent_hours gives another number by now, 409 version_conflict with details hours, and nothing is changed. A no ignores hours. A given answer is not changed (409 version_conflict)."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer]
+              properties:
+                answer: { type: string, enum: ["yes", "no"] }
+                hours: { type: integer, minimum: 1, maximum: 168, description: "needed with yes" }
+              additionalProperties: false
+      responses:
+        "200":
+          description: the request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessRequest" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/me/access/grants/{id}:
+    delete:
+      summary: The user ends what that member may see, at once.
+      description: "Ends every grant of the member of this request for this user."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: ended
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/me/access:
+    get:
+      summary: The user's record of members who opened their content, newest first.
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessRecordList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/changes:
+    get:
+      summary: The commits after a number, without bytes; with wait, when there is one.
+      description: "Apply them in order, keyed by file id. To begin, read head of the space, then the listing, then follow from that head; applying a commit twice does no harm. put, move and restore say what the file was after the change (nothing of it if it was purged since); delete and purge take it away. Files that Muninn keeps for itself are left out: a commit of these alone has an empty list of changes, and its number counts. Ask again with after set to the last number until it is head. 410 changes_gone (details.head): the commits are not there any more, begin again from the listing. With wait the answer comes when there is a commit, when the wait ends (then with no commits) or when the service stops. At most 8 requests of one caller wait in one copy of the service; more is 429 rate_limited with Retry-After. A member opening is recorded once; a consent that ends during a wait is 403 consent_needed."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: after, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: wait, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 60, default: 0 }, description: "seconds" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 }, description: "commits in one answer" }
+      responses:
+        "200":
+          description: the commits, oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Changes" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/export:
+    get:
+      summary: The whole space as a compressed tar, newest versions.
+      description: "A PAX tar in gzip: every file that is not in the trash, without .muninn/, under its path, with the time of its version. A backslash is written %5C and a drive letter's colon %3A; a file whose name is a folder of another, or taken, has ~ and its id at the end. The files are those of the commit in the header odin-head. A fault after the first byte (a damaged or purged object, a store that fails, a consent that ended) breaks the connection: an archive that was not received to the end of its gzip stream is not whole. At most 2 archives of one caller at a time in one copy of the service; more is 429 rate_limited with Retry-After."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+      responses:
+        "200":
+          description: the archive
+          headers:
+            odin-head: { schema: { type: integer } }
+          content:
+            application/gzip:
+              schema: { type: string, format: binary }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/refs/{file}/out:
+    get:
+      summary: What a file points at.
+      description: "The references of the newest version, in the order they are written, then the stated ones. file null without broken or hidden is a link that points at nothing. broken: the target is in the trash (file is given) or gone (file null). A target in another space the reader may not see is hidden, and nothing else of it is told, whether it is there or not. unread names what of a note was past a bound. A member opening is recorded, of this file and of the listing, and of each file of another space."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+      responses:
+        "200":
+          description: the references
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RefsOut" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/refs/{file}/in:
+    get:
+      summary: What points at a file.
+      description: "From files of this space that are not in the trash, by path. A reference from another space is not listed. A member opening is recorded."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: path, required: true, schema: { type: string }, description: "a fil_ id, or path: and the percent-encoded path" }
+        - { name: after, in: query, required: false, schema: { type: string }, description: "next_after of the page before" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 }, description: "the most referring files; each is told whole" }
+      responses:
+        "200":
+          description: the references
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RefsIn" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/refs/open:
+    get:
+      summary: Links that point at nothing.
+      description: "By the path of the file that holds them; a name once per file. A member opening is recorded."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: after, in: query, required: false, schema: { type: string }, description: "next_after of the page before" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 }, description: "the most referring files; each is told whole" }
+      responses:
+        "200":
+          description: the references
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RefsOpen" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/sql/query:
+    post:
+      summary: Run one statement that reads.
+      description: "On the version named, or the newest. The answer ends at 10,000 rows or 8 MB with truncated true. 400 sql_refused with a reason, 408 sql_timeout, 413 file_too_large. At most 4 statements of one user at once in a copy, with whatever keys: more are 429 rate_limited. A member opening is recorded, without the statement."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SqlQuery" }
+      responses:
+        "200":
+          description: the rows
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SqlRows" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/sql/exec:
+    post:
+      summary: Change a table file.
+      description: "All statements in one transaction on the version base, which has to be the newest: else 409 version_conflict with the version. After an error nothing is changed; sql_refused then names the statement by its place, from 0. The values of columns whose name ends in _ref become references of the new version, where they name files that the caller may read."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeated request with it gets the first answer" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SqlExec" }
+      responses:
+        "200":
+          description: the new version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SqlChanged" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/sql/create:
+    post:
+      summary: Make a table file.
+      description: "Empty, or with what the statements make. A path that is taken is 409 version_conflict."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeat within 24 hours answers the first commit and the file as it is now, or 404 file_not_found when it was removed; another request under it is 409 idempotency_conflict" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SqlCreate" }
+      responses:
+        "201":
+          description: the file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FileWritten" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/sql/schema:
+    get:
+      summary: The tables, columns and indexes of a table file.
+      description: "Views and the tables that SQLite keeps for itself are left out. A member opening is recorded."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: file, in: query, required: true, schema: { type: string }, description: "a fil_ id, or the path" }
+        - { name: version, in: query, required: false, schema: { type: integer, minimum: 1 }, description: "without it the newest" }
+      responses:
+        "200":
+          description: the tables
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SqlSchema" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/collections:
+    get:
+      summary: The collections of vectors of a space, by path.
+      description: "Without the number of items, which takes reading each of them. One whose description cannot be read is shown as damaged, without an id. A member opening is recorded."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+      responses:
+        "200":
+          description: the collections
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CollectionList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Make a collection.
+      description: "Its folder is the path with .vec behind it, and no caller writes there. The dimension and the distance never change. A path that is taken is 409 version_conflict. 413 space_full with the reason collections at 1,000 of them in the space. With embed true Muninn makes the vectors: 409 embed_unavailable without an embedding name, and 503 store_unavailable when it does not answer."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeated request with it gets the first answer, for 24 hours" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CollectionCreate" }
+      responses:
+        "201":
+          description: the collection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/collections/{collection}:
+    get:
+      summary: One collection, with the number of its items.
+      description: "404 file_not_found when there is none, also when it is one of another space. A member opening is recorded."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: collection, in: path, required: true, schema: { type: string }, description: "a col_ id" }
+      responses:
+        "200":
+          description: the collection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a collection with everything in it.
+      description: "There is no trash for it. After 503 nobody finds the collection any more, or it is whole; the same request finishes the work."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: collection, in: path, required: true, schema: { type: string }, description: "a col_ id, or path: and the path, percent-encoded with its slashes: the way to delete a damaged collection" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeated request with it gets the first answer" }
+      responses:
+        "200":
+          description: the commit
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [commit], properties: { commit: { type: integer } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/collections/{collection}/items:
+    post:
+      summary: Put items into a collection.
+      description: "All of them in one commit, or none. An item with a known id replaces the old one with everything it had. 400 dimension_mismatch names the item by its place, from 0, and the dimension. 413 space_full with the reason collection past muninn.vectors.max_items, and without a reason when the space is full. 413 segments_full when it would be the 1,000th write that is not merged yet: writes are merged in the background, so try again later, and send many items at once. The body is at most 32 MB."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: collection, in: path, required: true, schema: { type: string }, description: "a col_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeated request with it gets the first answer, for 24 hours" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemsPut" }
+      responses:
+        "200":
+          description: the commit, and how many items the request had
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [commit, items], properties: { commit: { type: integer }, items: { type: integer } } }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete items by their ids, or by their tags.
+      description: "An id that is not there is passed over. When there is nothing to delete nothing is written, and commit is the newest one. It works in a full space too. 400 invalid_request with the reason too_many when a filter finds more than one commit takes: nothing is deleted, and a narrower filter or ids go on. 413 segments_full past 1,099 writes."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: collection, in: path, required: true, schema: { type: string }, description: "a col_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeated request with it gets the first answer" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemsDelete" }
+      responses:
+        "200":
+          description: the commit, and how many items were deleted
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [commit, deleted], properties: { commit: { type: integer }, deleted: { type: integer } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/collections/{collection}/query:
+    post:
+      summary: Find the items nearest to a vector.
+      description: "Exact: every item is looked at. The nearest is first, and of two equally far the one whose id is first by its bytes. 400 dimension_mismatch for a vector of another length. A member opening is recorded, without anything of the query."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: collection, in: path, required: true, schema: { type: string }, description: "a col_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemsQuery" }
+      responses:
+        "200":
+          description: the items, as they were at the commit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemsFound" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/search:
+    post:
+      summary: Search the notes and texts of a space.
+      description: "By words, by meaning, or both (hybrid). The answer names the commit up to which the index has followed; what is deleted since is not in it. meaning says whether the meaning was searched: hybrid goes on with the words alone when the embedding name is unset, refused, away or changed, where the mode meaning answers 409 embed_unavailable or 503 store_unavailable; while the vectors are not made yet it answers 409 embed_unavailable with the reason not_ready. A member opening is recorded, without the question."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SearchRequest" }
+      responses:
+        "200":
+          description: the best pieces, the best first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchAnswer" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/memory:
+    get:
+      summary: The items of the memory, the newest first, without their texts.
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: kind, in: query, required: false, schema: { type: string } }
+        - { name: subject, in: query, required: false, schema: { type: string } }
+        - { name: after, in: query, required: false, schema: { type: string }, description: "next_after of the page before" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: a page of items
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Remember something.
+      description: "It becomes a note of the space, memory/<year>/<month>/<id>.md, and all that is true of a file is true of it. Muninn sets the author."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 }, description: "a repeated request with it makes one item" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryNew" }
+      responses:
+        "201":
+          description: the item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryItem" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/memory/recall:
+    post:
+      summary: Search the memory.
+      description: "As the search in the mode hybrid, over the items alone. Those that have expired are left out, each item comes once, and among equals the newest is first. A member opening is recorded, with each item that is given."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryRecall" }
+      responses:
+        "200":
+          description: the items, the best first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryFound" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/spaces/{space}/memory/{id}:
+    get:
+      summary: One item.
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a mem_ id" }
+      responses:
+        "200":
+          description: the item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryItem" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change an item.
+      description: "A new version of its note. What is not said stays. base is the version that the change is made from: 409 version_conflict when it is not the newest."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a mem_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryChange" }
+      responses:
+        "200":
+          description: the item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryItem" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Forget an item.
+      description: "Its note is purged with every version. This cannot be undone."
+      parameters:
+        - { name: space, in: path, required: true, schema: { type: string }, description: "me, a usr_ id or a spc_ id" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a mem_ id" }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 } }
+      responses:
+        "204": { description: it is forgotten }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/reindex:
+    get:
+      summary: How the orders to build anew go or ended.
+      description: "For a member, or a key, with muninn.config.write. The newest order of each kind: what, name, dimension, state running or done, ordered_by, ordered_at, waiting (embedding, store, no_name or space_full) while it is held up, items and characters that are to be embedded (items of embedded collections and pieces of notes, characters of collections alone; counted before the first collection is paid for, then counted is true), spaces_followed, spaces_failed, and at most 100 failures with space, collection, item (the first 16 characters of the SHA-256 of its id, for one item that keeps its text and has no vector) and reason, with missing_bytes where room is missing in a full space (a collection that longer vectors would not fit is left as it is and nothing is paid for it; one that is built already waits, and goes on when there is room): key, log, damaged, space_full, too_large, memory, text_not_taken, item_without_text or other (it failed five times for a reason that is not known)."
+      responses:
+        "200":
+          description: the orders
+          content:
+            application/json:
+              schema: { type: object, required: [orders], properties: { orders: { type: array, items: { type: object } } } }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Have the search indexes built anew.
+      description: "For a member, or a key, with muninn.config.write. meaning makes all vectors again, as after a change of the embedding name, and is paid from the embedding key; all makes the words again too. Collections made with embed are built anew as well, part by part beside the old vectors, and the templates take the new name and length. Two spaces at a time are worked on, the order goes on after a restart, and nothing is embedded twice. GET of the same path tells how many items and characters are embedded. While a copy of the release before may still run, an order is 409 upgrade_running. While an order of the same kind runs, another is 409 already_running; details say what, state, name, ordered_by, ordered_at and spaces_followed."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Reindex" }
+      responses:
+        "202":
+          description: it is ordered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reindex" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/shared:
+    get:
+      summary: The shared spaces, by name.
+      description: "For a member, or a key with muninn.spaces.read. A space that is deleted is not listed."
+      responses:
+        "200":
+          description: the rows
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedSpaceList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Make a shared space.
+      description: "For a member, or a key, with muninn.shared.manage. name and read are needed. A name that is taken is 409 version_conflict. A group that is not there, or a group that may write and not read, is 400 invalid_request with field, reason and groups. While Muninn cannot tell which groups there are, a list that names groups is 503 store_unavailable. After another error the same request a little later finishes what was begun."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SharedSpaceRequest" }
+      responses:
+        "201":
+          description: the row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedSpace" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/shared/{id}:
+    get:
+      summary: One shared space.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a spc_ id" }
+      responses:
+        "200":
+          description: the row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedSpace" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Change a shared space.
+      description: "For a member, or a key, with muninn.shared.manage. version is the version of the row that was read; another is 409 version_conflict with the version. A field that is left out stays. The rules of making one hold."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a spc_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SharedSpaceRequest" }
+      responses:
+        "200":
+          description: the row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedSpace" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Remove a shared space.
+      description: "For a member, or a key, with muninn.shared.manage. From then on nobody reaches it and its content cannot be read; the objects are removed later. A repeat does no harm. After an error the space is removed or unchanged, and Muninn finishes a removal that was begun."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a spc_ id" }
+      responses:
+        "204": { description: removed }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates:
+    get:
+      summary: The templates of new spaces, by name.
+      description: "For a member, or a key, with muninn.spaces.read. The steps of the versions are left out."
+      responses:
+        "200":
+          description: the templates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Make a template.
+      description: "For a member, or a key, with muninn.config.write. The items become version 1, which is active at once and never changes. Everything is tried first: a refused item is 400 invalid_request with step (its place, from 0), reason and, for a statement, statement (its place). At most 50 items, 100 statements, 1 MiB as stored, and 4 MiB of tables. A statement may not call the clock, chance or what counts changes (CURRENT_TIMESTAMP, date, random, changes and the like), nor put it into a default, check, generated column, index, trigger or view: reason not_allowed. All tables together may take 2 seconds, or a fifth of muninn.sql.exec_ms if that is less: else reason sql_timeout with took_ms and max_ms. embed is 409 embed_unavailable without an embedding name. A name that is taken is 409 version_conflict. is_default takes the place of the default before it. The answer leaves the steps out."
+      parameters:
+        - { name: Idempotency-Key, in: header, schema: { type: string }, description: "a repeat with the same key gives the first answer" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateRequest" }
+      responses:
+        "201":
+          description: the template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}:
+    get:
+      summary: One template, with the steps of its versions.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a tpl_ id" }
+      responses:
+        "200":
+          description: the template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Rename a template, or make it the default or not.
+      description: "For a member, or a key, with muninn.config.write. version is the version of the row that was read; another is 409 version_conflict with the version. What a version holds never changes."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a tpl_ id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateChange" }
+      responses:
+        "200":
+          description: the template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a template that no space was made from.
+      description: "For a member, or a key, with muninn.config.write. One that a space was ever made from, or was about to be, is 409 in_use for good. A repeat does no harm."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "a tpl_ id" }
+      responses:
+        "204": { description: "deleted, or not there" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/versions:
+    get:
+      summary: Every version of a template with its state, counters and steps.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { type: object, properties: { versions: { type: array, items: { type: object, properties: { revision: { type: string, description: "names the steps and corrects that are stored" }, version: { type: integer }, state: { type: string, enum: [draft, waiting, active, past] }, made_by: { type: string }, made_at: { type: string }, activated_at: { type: [string, "null"] }, spaces_done: { type: integer }, spaces_failed: { type: integer }, corrects: { type: integer }, steps: { type: array, items: { type: object } } } } } } }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new draft. A template has one at a time.
+      description: "For a member, or a key, with muninn.config.write. A step is folder, note, table, collection, sql (path, statements, unless) or move (from, to). No step drops or deletes; a refused one is 400 invalid_request with step and reason."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [steps], properties: { steps: { type: array, minItems: 1, maxItems: 50, items: { type: object } }, corrects: { type: integer, description: "the version before, when this one takes its place for the spaces that have not had it; it is active or waiting" } } }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { type: object, properties: { revision: { type: string, description: "names the steps and corrects that are stored" }, version: { type: integer }, state: { type: string, enum: [draft, waiting, active, past] }, made_by: { type: string }, made_at: { type: string }, activated_at: { type: [string, "null"] }, spaces_done: { type: integer }, spaces_failed: { type: integer }, corrects: { type: integer }, steps: { type: array, items: { type: object } } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/versions/{n}:
+    patch:
+      summary: Write the steps of a draft.
+      description: "For a member, or a key, with muninn.config.write."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [steps], properties: { revision: { type: string, description: "the one of the draft that was read: 409 version_conflict and nothing changed when another is stored" }, steps: { type: array, minItems: 1, maxItems: 50, items: { type: object } }, corrects: { type: integer, description: "the version before, when this one takes its place for the spaces that have not had it; it is active or waiting" } } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { type: object, properties: { revision: { type: string, description: "names the steps and corrects that are stored" }, version: { type: integer }, state: { type: string, enum: [draft, waiting, active, past] }, made_by: { type: string }, made_at: { type: string }, activated_at: { type: [string, "null"] }, spaces_done: { type: integer }, spaces_failed: { type: integer }, corrects: { type: integer }, steps: { type: array, items: { type: object } } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/versions/{n}/try:
+    post:
+      summary: What the version would change in a space. Nothing is written.
+      description: "For a member, or a key, with muninn.config.write. The caller has to be one who may read what the space holds."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [space], properties: { space: { type: string } } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { type: object, properties: { changes: { type: array, items: { type: object, properties: { op: { type: string }, path: { type: string }, from: { type: string } } } } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/versions/{n}/publish:
+    post:
+      summary: Make a draft active, or waiting while a space is behind the active version.
+      description: "For a member, or a key, with muninn.config.write. Refused while another version is waiting."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { revision: { type: string, description: "the one that was read: 409 version_conflict and nothing changed when another is stored" } } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { type: object, properties: { revision: { type: string, description: "names the steps and corrects that are stored" }, version: { type: integer }, state: { type: string, enum: [draft, waiting, active, past] }, made_by: { type: string }, made_at: { type: string }, activated_at: { type: [string, "null"] }, spaces_done: { type: integer }, spaces_failed: { type: integer }, corrects: { type: integer }, steps: { type: array, items: { type: object } } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/versions/{n}/failed:
+    get:
+      summary: The spaces that a version failed for, whose they are and a fixed word.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { type: object, properties: { failed: { type: array, items: { type: object, properties: { user: { type: string }, reason: { type: string, enum: [sql_error, timeout, too_large, conflict, internal, unreadable, too_many_files] } } } }, cursor: { type: string } } }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/versions/{n}/retry:
+    post:
+      summary: Try the failed spaces again now.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: n, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: "done" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/templates/{id}/catch-up:
+    post:
+      summary: Bring every space of the template up to the active version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: "done" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/views:
+    get:
+      summary: The sections of the safe that the signed-in user may see, by position.
+      description: "The user's own sign-in only: no key and no other application. Only sections that are enabled and whose visible_to is all or names a group of the user, by the published record of the user. A section whose min_template_version is above template.version of GET /muninn/v1/spaces/me is not available yet: the page says so. can_edit false is a matter of display: the page shows no control that writes, and the server does not refuse a write to the user's own space because of it."
+      responses:
+        "200":
+          description: the sections
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/views:
+    get:
+      summary: All sections, by position.
+      description: "Members with muninn.spaces.read, signed in themselves: no key and no application."
+      responses:
+        "200":
+          description: the sections
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminViewList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Makes a section, at the end.
+      description: "Members with muninn.config.write, signed in themselves. 400 invalid_request with details field and reason; at most 30 sections (field views, reason too_many, max 30). A table, form, folder or column must be in the newest active version of the default user template; with source.space, in that shared space, which the caller must be able to read."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ViewNew" }
+      responses:
+        "201":
+          description: the section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminView" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/views/order:
+    post:
+      summary: Sets the order of the sections.
+      description: "Members with muninn.config.write. ids names every section once (else 400, field ids)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ids], additionalProperties: false, properties: { ids: { type: array, maxItems: 30, items: { type: string } } } }
+      responses:
+        "200":
+          description: the sections in their new order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminViewList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /muninn/v1/admin/views/{id}:
+    get:
+      summary: One section.
+      description: "Members with muninn.spaces.read."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminView" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Changes a section.
+      description: "Members with muninn.config.write. version is the one that was read (else 409 version_conflict with details version). A field left out stays. The result is checked as a new section is."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ViewChange" }
+      responses:
+        "200":
+          description: the section
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminView" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a section. No data of any user is touched.
+      description: "Members with muninn.config.write."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: removed }
+        "default": { $ref: "#/components/responses/Error" }
+components:
+  responses:
+    Error:
+      description: an error in the common form
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  request_id: { type: string }
+                  details: { type: object }
+  schemas:
+    LanguageTexts: { type: object, description: "language (en, de, fa, ...) to text; a title has the installation's default language", additionalProperties: { type: string, maxLength: 500 } }
+    ViewSource:
+      type: object
+      description: "notes and files: {space?, folder}. table: {space?, file, table}. form: {space?, file, table, row}. memory: {}. Without space it is the user's own space."
+      additionalProperties: false
+      properties:
+        space: { type: string, description: "a spc_ id" }
+        folder: { type: string }
+        file: { type: string }
+        table: { type: string }
+        row: { oneOf: [ { type: string, enum: [first] }, { type: object, required: [key], additionalProperties: false, properties: { key: { type: string } } } ] }
+    ViewColumn:
+      type: object
+      required: [name, label, input]
+      additionalProperties: false
+      properties:
+        name: { type: string, description: "a column of the table" }
+        label: { $ref: "#/components/schemas/LanguageTexts" }
+        input: { type: string, enum: [text, long_text, number, money, date, time, date_time, yes_no, choice, many_choices, email, phone, link, file] }
+        required: { type: boolean }
+        read_only: { type: boolean }
+        in_list: { type: boolean }
+        choices: { type: array, maxItems: 200, description: "needed for choice and many_choices", items: { type: object, required: [value, label], additionalProperties: false, properties: { value: { type: string }, label: { $ref: "#/components/schemas/LanguageTexts" } } } }
+    ViewConfig:
+      type: object
+      description: "Each field belongs to some kinds, and another kind refuses it. notes: sort (name or changed), subfolders, starter. files: types, max_mb, subfolders. table: columns (needed), sort {column, dir}, page_size, key. form: columns (needed), key. memory: kinds, labels, group_by, can_add. key is the column that names a row; without it, rowid."
+      additionalProperties: false
+      properties:
+        sort: { description: "notes: name or changed; table: {column, dir}", oneOf: [ { type: string, enum: [name, changed] }, { type: object, required: [column, dir], additionalProperties: false, properties: { column: { type: string }, dir: { type: string, enum: [asc, desc] } } } ] }
+        subfolders: { type: boolean }
+        starter: { type: string, maxLength: 20000 }
+        types: { type: array, maxItems: 50, items: { type: string }, description: "media types, such as image/* or application/pdf" }
+        max_mb: { type: integer, minimum: 1, maximum: 1024 }
+        columns: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/ViewColumn" } }
+        key: { type: string }
+        page_size: { type: integer, minimum: 1, maximum: 500 }
+        kinds: { type: array, maxItems: 32, items: { type: string } }
+        labels: { type: object, additionalProperties: { $ref: "#/components/schemas/LanguageTexts" } }
+        group_by: { type: string, enum: [kind, month] }
+        can_add: { type: boolean }
+    View:
+      type: object
+      required: [id, position, title, description, icon, kind, source, config, can_edit, min_template_version]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        position: { type: integer }
+        title: { $ref: "#/components/schemas/LanguageTexts" }
+        description: { $ref: "#/components/schemas/LanguageTexts" }
+        icon: { type: string, pattern: "^[a-z0-9-]{1,40}$" }
+        kind: { type: string, enum: [notes, table, form, memory, files] }
+        source: { $ref: "#/components/schemas/ViewSource" }
+        config: { $ref: "#/components/schemas/ViewConfig" }
+        can_edit: { type: boolean }
+        min_template_version: { type: integer }
+    ViewList:
+      type: object
+      required: [views]
+      additionalProperties: false
+      properties:
+        views: { type: array, items: { $ref: "#/components/schemas/View" } }
+    AdminView:
+      type: object
+      required: [id, position, title, description, icon, kind, source, config, visible_to, can_edit, enabled, min_template_version, version, created_at, updated_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        position: { type: integer }
+        title: { $ref: "#/components/schemas/LanguageTexts" }
+        description: { $ref: "#/components/schemas/LanguageTexts" }
+        icon: { type: string, pattern: "^[a-z0-9-]{1,40}$" }
+        kind: { type: string, enum: [notes, table, form, memory, files] }
+        source: { $ref: "#/components/schemas/ViewSource" }
+        config: { $ref: "#/components/schemas/ViewConfig" }
+        visible_to: { description: "all, or ids of groups; an empty list is nobody", oneOf: [ { type: string, enum: [all] }, { type: array, maxItems: 100, items: { type: string } } ] }
+        can_edit: { type: boolean }
+        enabled: { type: boolean }
+        min_template_version: { type: integer, minimum: 1 }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AdminViewList:
+      type: object
+      required: [views]
+      additionalProperties: false
+      properties:
+        views: { type: array, items: { $ref: "#/components/schemas/AdminView" } }
+    ViewNew:
+      type: object
+      required: [title, kind, source]
+      additionalProperties: false
+      properties:
+        title: { $ref: "#/components/schemas/LanguageTexts" }
+        description: { $ref: "#/components/schemas/LanguageTexts" }
+        icon: { type: string, pattern: "^[a-z0-9-]{1,40}$" }
+        kind: { type: string, enum: [notes, table, form, memory, files] }
+        source: { $ref: "#/components/schemas/ViewSource" }
+        config: { $ref: "#/components/schemas/ViewConfig" }
+        visible_to: { description: "all, or ids of groups; an empty list is nobody", oneOf: [ { type: string, enum: [all] }, { type: array, maxItems: 100, items: { type: string } } ] }
+        can_edit: { type: boolean }
+        enabled: { type: boolean }
+        min_template_version: { type: integer, minimum: 1 }
+    ViewChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        title: { $ref: "#/components/schemas/LanguageTexts" }
+        description: { $ref: "#/components/schemas/LanguageTexts" }
+        icon: { type: string, pattern: "^[a-z0-9-]{1,40}$" }
+        kind: { type: string, enum: [notes, table, form, memory, files] }
+        source: { $ref: "#/components/schemas/ViewSource" }
+        config: { $ref: "#/components/schemas/ViewConfig" }
+        visible_to: { description: "all, or ids of groups; an empty list is nobody", oneOf: [ { type: string, enum: [all] }, { type: array, maxItems: 100, items: { type: string } } ] }
+        can_edit: { type: boolean }
+        enabled: { type: boolean }
+        min_template_version: { type: integer, minimum: 1 }
+    Ref:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+      additionalProperties: false
+    AccessRequest:
+      type: object
+      required: [id, member, reason, state, asked_at, until]
+      properties:
+        id: { type: string }
+        member: { $ref: "#/components/schemas/Ref" }
+        reason: { type: string }
+        state: { type: string, enum: [asked, granted, refused, ended] }
+        asked_at: { type: string, format: date-time }
+        until: { type: [string, "null"], format: date-time }
+        hours: { type: integer, minimum: 1, maximum: 168, description: "in the list, while the state is asked: what a yes would hold for now" }
+      additionalProperties: false
+    AccessRequestList:
+      type: object
+      required: [requests]
+      properties:
+        requests: { type: array, items: { $ref: "#/components/schemas/AccessRequest" } }
+      additionalProperties: false
+    AccessRecord:
+      type: object
+      required: [at, member, route, file, query, basis, grant]
+      properties:
+        at: { type: string, format: date-time }
+        member: { $ref: "#/components/schemas/Ref" }
+        route: { type: string }
+        file: { type: [string, "null"] }
+        query: { type: [string, "null"], enum: [sql, search, collection, null] }
+        basis: { type: string, enum: [logged, consent] }
+        grant: { type: [string, "null"] }
+      additionalProperties: false
+    AccessRecordList:
+      type: object
+      required: [records, next_cursor]
+      properties:
+        records: { type: array, items: { $ref: "#/components/schemas/AccessRecord" } }
+        next_cursor: { type: [string, "null"] }
+      additionalProperties: false
+    SharedSpaceRequest:
+      type: object
+      properties:
+        version: { type: integer, description: "of the row, for a change" }
+        name: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+        read:
+          oneOf:
+            - { type: string, enum: [all_users] }
+            - { type: array, items: { type: string }, description: "grp_ ids" }
+        write: { type: array, items: { type: string }, description: "grp_ ids, each also in read unless read is all_users" }
+        template_id: { type: string, description: "on making only: a template for shared spaces. Left out, the default one is taken. One that is not there is 400 invalid_request with reason unknown_template" }
+      additionalProperties: false
+    TemplateRequest:
+      type: object
+      required: [name, for, items]
+      properties:
+        name: { type: string, maxLength: 100 }
+        for: { type: string, enum: [user, shared] }
+        is_default: { type: boolean, default: false }
+        items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/TemplateItem" } }
+      additionalProperties: false
+    TemplateItem:
+      type: object
+      description: "A path by the rules of files, and exactly one of note, table, collection and folder."
+      required: [path]
+      properties:
+        path: { type: string, maxLength: 1024, description: "of a note it ends .md, of a table .db or .sqlite" }
+        note: { type: string }
+        table: { type: array, items: { type: string }, description: "SQL statements by the rules of sql/exec, run on an empty file" }
+        collection:
+          type: object
+          description: "embed, or a dimension of 1 to 4096"
+          properties:
+            embed: { type: boolean }
+            dimension: { type: integer, maximum: 4096 }
+            distance: { type: string, enum: [cosine, dot, l2], default: cosine }
+          additionalProperties: false
+        folder: { type: boolean, enum: [true] }
+      additionalProperties: false
+    TemplateChange:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+        name: { type: string, maxLength: 100 }
+        is_default: { type: boolean }
+      additionalProperties: false
+    TemplateStep:
+      type: object
+      required: [step, path]
+      properties:
+        step: { type: string, enum: [note, table, collection, folder] }
+        path: { type: string }
+        text: { type: string, description: "of a note" }
+        statements: { type: array, items: { type: string }, description: "of a table" }
+        embed: { type: boolean }
+        embed_name: { type: string, description: "of embed: the name whose dimension was learned when the version was made" }
+        dimension: { type: integer }
+        distance: { type: string, enum: [cosine, dot, l2] }
+      additionalProperties: false
+    TemplateVersion:
+      type: object
+      required: [version, state, made_by, made_at, activated_at, spaces_done, spaces_failed]
+      properties:
+        version: { type: integer }
+        state: { type: string, description: "active: new spaces start from the newest of these" }
+        made_by: { type: string }
+        made_at: { type: string, format: date-time }
+        activated_at: { type: [string, "null"], format: date-time }
+        spaces_done: { type: integer }
+        spaces_failed: { type: integer }
+        steps: { type: array, items: { $ref: "#/components/schemas/TemplateStep" }, description: "only from the route of one template" }
+      additionalProperties: false
+    Template:
+      type: object
+      required: [id, name, for, is_default, in_use, version, created_at, updated_at, versions]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        for: { type: string, enum: [user, shared] }
+        is_default: { type: boolean }
+        in_use: { type: boolean, description: "a space was made from it, or was about to be; it cannot be deleted" }
+        version: { type: integer, description: "of the row, for a change" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        versions: { type: array, items: { $ref: "#/components/schemas/TemplateVersion" } }
+      additionalProperties: false
+    TemplateList:
+      type: object
+      required: [templates]
+      properties:
+        templates: { type: array, items: { $ref: "#/components/schemas/Template" } }
+      additionalProperties: false
+    SharedSpace:
+      type: object
+      required: [id, name, description, read, write, template_id, state, version, created_by, created_at, updated_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        read:
+          oneOf:
+            - { type: string, enum: [all_users] }
+            - { type: array, items: { type: string } }
+        write: { type: array, items: { type: string } }
+        template_id: { type: [string, "null"] }
+        state: { type: string, enum: [making, ready], description: "making: nobody reaches it yet" }
+        version: { type: integer }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+      additionalProperties: false
+    SharedSpaceList:
+      type: object
+      required: [spaces]
+      properties:
+        spaces: { type: array, items: { $ref: "#/components/schemas/SharedSpace" } }
+      additionalProperties: false
+    Space:
+      type: object
+      required: [kind, name, read, write]
+      properties:
+        id: { type: string, description: "of a shared space" }
+        user: { type: string, description: "of the caller own space" }
+        kind: { type: string, enum: [user, shared] }
+        name: { type: string }
+        read: { type: boolean }
+        write: { type: boolean }
+      additionalProperties: false
+    SpaceList:
+      type: object
+      required: [spaces]
+      properties:
+        spaces: { type: array, items: { $ref: "#/components/schemas/Space" } }
+      additionalProperties: false
+    SpaceNumbers:
+      type: object
+      required: [kind, files, bytes, limit_bytes, head, changed_at, template]
+      properties:
+        kind: { type: string, enum: [user, shared] }
+        files: { type: integer, description: "not in the trash; a space holds at most 100000" }
+        bytes: { type: integer, description: "with versions and the trash" }
+        limit_bytes: { type: integer }
+        head: { type: integer }
+        changed_at: { type: [string, "null"], format: date-time }
+        template:
+          type: object
+          required: [id, version]
+          properties: { id: { type: string }, version: { type: integer } }
+          additionalProperties: false
+      additionalProperties: false
+    File:
+      type: object
+      required: [id, path, kind, media_type, version, size, sha256, changed_at, changed_by, deleted_at, tags]
+      properties:
+        id: { type: string }
+        path: { type: string }
+        kind: { type: string, enum: [note, table, vectors, text, blob] }
+        media_type: { type: string }
+        version: { type: integer }
+        size: { type: integer }
+        sha256: { type: string }
+        changed_at: { type: string, format: date-time }
+        changed_by: { type: string }
+        deleted_at: { type: [string, "null"], format: date-time }
+        tags: { type: array, items: { type: string } }
+      additionalProperties: false
+    FileList:
+      type: object
+      required: [files, next_after]
+      properties:
+        files: { type: array, items: { $ref: "#/components/schemas/File" } }
+        next_after: { type: [string, "null"] }
+      additionalProperties: false
+    VersionList:
+      type: object
+      required: [versions]
+      properties:
+        versions:
+          type: array
+          items:
+            type: object
+            required: [version, size, at, author, commit]
+            properties:
+              version: { type: integer }
+              size: { type: integer }
+              at: { type: string, format: date-time }
+              author: { type: string }
+              commit: { type: integer }
+            additionalProperties: false
+      additionalProperties: false
+    FileWritten:
+      type: object
+      required: [commit]
+      properties:
+        commit: { type: integer }
+        file: { $ref: "#/components/schemas/File" }
+      additionalProperties: false
+    Committed:
+      type: object
+      required: [commit]
+      properties:
+        commit: { type: integer }
+      additionalProperties: false
+    Reference:
+      type: object
+      required: [how, file, name, heading, broken, hidden]
+      properties:
+        how: { type: string, enum: [link, embed, stated] }
+        file: { oneOf: [{ $ref: "#/components/schemas/File" }, { type: "null" }] }
+        space: { type: string, description: "the space of the target, when it is another one" }
+        name: { type: string, description: "the target as the note writes it; empty for a stated reference" }
+        heading: { type: string }
+        broken: { type: boolean }
+        hidden: { type: boolean }
+      additionalProperties: false
+    RefsOut:
+      type: object
+      required: [refs, unread]
+      properties:
+        refs: { type: array, items: { $ref: "#/components/schemas/Reference" } }
+        unread: { type: array, items: { type: string, enum: [body, links, tags, front] } }
+      additionalProperties: false
+    RefsIn:
+      type: object
+      required: [refs, next_after]
+      properties:
+        refs: { type: array, items: { $ref: "#/components/schemas/Reference" }, description: "file is the file that points" }
+        next_after: { type: [string, "null"] }
+      additionalProperties: false
+    RefsOpen:
+      type: object
+      required: [refs, next_after]
+      properties:
+        refs:
+          type: array
+          items:
+            type: object
+            required: [from, name]
+            properties:
+              from: { $ref: "#/components/schemas/File" }
+              name: { type: string }
+            additionalProperties: false
+        next_after: { type: [string, "null"] }
+      additionalProperties: false
+    SqlValue:
+      description: "null, a number, a text, or a blob as {\"$blob\": \"<base64>\"}. In an answer an integer beyond 2^53 is a text, and an endless number is Infinity or -Infinity."
+      oneOf:
+        - { type: "null" }
+        - { type: number }
+        - { type: string }
+        - type: object
+          additionalProperties: false
+          required: [$blob]
+          properties:
+            $blob: { type: string, format: byte }
+    SqlStatement:
+      type: object
+      additionalProperties: false
+      required: [sql]
+      properties:
+        sql: { type: string, maxLength: 102400, description: "one statement" }
+        params: { type: array, maxItems: 1000, items: { $ref: "#/components/schemas/SqlValue" }, description: "one value for each place" }
+    SqlQuery:
+      type: object
+      additionalProperties: false
+      required: [file, sql]
+      properties:
+        file: { type: string, description: "a fil_ id, or the path" }
+        sql: { type: string, maxLength: 102400, description: "one statement" }
+        params: { type: array, maxItems: 1000, items: { $ref: "#/components/schemas/SqlValue" }, description: "one value for each place" }
+        version: { type: integer, minimum: 0, description: "0 or left out is the newest" }
+    SqlRows:
+      type: object
+      additionalProperties: false
+      required: [columns, rows, truncated, version]
+      properties:
+        columns: { type: array, maxItems: 100, items: { type: string } }
+        rows: { type: array, maxItems: 10000, items: { type: array, items: { $ref: "#/components/schemas/SqlValue" } } }
+        truncated: { type: boolean, description: "there are more rows than are here" }
+        version: { type: integer }
+    SqlExec:
+      type: object
+      additionalProperties: false
+      required: [file, base, statements]
+      properties:
+        file: { type: string, description: "a fil_ id, or the path" }
+        base: { type: integer, minimum: 1, description: "the newest version, as the caller knows it" }
+        statements: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/SqlStatement" } }
+    SqlChanged:
+      type: object
+      additionalProperties: false
+      required: [version, commit, changed]
+      properties:
+        version: { type: integer }
+        commit: { type: integer }
+        changed: { type: integer, description: "rows that the statements changed themselves, without those of triggers" }
+    SqlCreate:
+      type: object
+      additionalProperties: false
+      required: [path]
+      properties:
+        path: { type: string }
+        statements: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/SqlStatement" } }
+    SqlSchema:
+      type: object
+      additionalProperties: false
+      required: [tables, user_version]
+      properties:
+        user_version: { type: integer }
+        tables:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, columns, indexes]
+            properties:
+              name: { type: string }
+              columns:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, type, notnull, pk, default]
+                  properties:
+                    name: { type: string }
+                    type: { type: string }
+                    notnull: { type: boolean }
+                    pk: { type: integer, description: "its place in the primary key, from 1; else 0" }
+                    default: { type: [string, "null"], description: "the expression" }
+              indexes:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, unique, columns]
+                  properties:
+                    name: { type: string }
+                    unique: { type: boolean }
+                    columns: { type: array, items: { type: [string, "null"] }, description: "null where it is an expression" }
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      required: [q]
+      properties:
+        q: { type: string, minLength: 1, maxLength: 2000 }
+        k: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        prefix: { type: string, description: "of the path" }
+        kinds: { type: array, maxItems: 5, items: { type: string } }
+        tags: { type: array, maxItems: 16, items: { type: string }, description: "a file has to have all of them" }
+        mode: { type: string, enum: [hybrid, words, meaning], default: hybrid }
+    SearchAnswer:
+      type: object
+      additionalProperties: false
+      required: [hits, commit, meaning]
+      properties:
+        commit: { type: integer, description: "the commit up to which the index has followed; 0 when there is none yet" }
+        meaning: { type: boolean }
+        incomplete: { type: boolean, description: "true when the index has stopped at its largest size, so that what was written since is not found; else absent" }
+        hits:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [file, path, version, heading, text, score]
+            properties:
+              file: { type: string }
+              path: { type: string }
+              version: { type: integer }
+              heading: { type: string, description: "the last heading before the piece, or empty" }
+              text: { type: string }
+              score: { type: number, description: "it compares the hits of one answer and nothing else" }
+    MemoryNew:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 16000 }
+        kind: { type: string, pattern: "^[a-z0-9_]{1,32}$", default: fact }
+        subject: { type: string, maxLength: 200 }
+        tags: { type: array, maxItems: 32, items: { type: string, maxLength: 64, description: "letters, digits, _, - and /" } }
+        source: { type: string, maxLength: 250 }
+        expires: { type: string, format: date-time }
+    MemoryChange:
+      type: object
+      additionalProperties: false
+      required: [base]
+      description: "base and at least one more."
+      properties:
+        base: { type: integer, minimum: 1 }
+        text: { type: string, minLength: 1, maxLength: 16000 }
+        kind: { type: string, pattern: "^[a-z0-9_]{1,32}$" }
+        subject: { type: string, maxLength: 200, description: "empty takes it away" }
+        tags: { type: array, maxItems: 32, items: { type: string, maxLength: 64, description: "letters, digits, _, - and /" } }
+        expires: { type: string, description: "a time, or empty: then it never expires" }
+    MemoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, at, author, kind, subject, tags, source, expires, version, text]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        author: { type: string, description: "who wrote its first version" }
+        kind: { type: string }
+        subject: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        source: { type: [string, "null"] }
+        expires: { type: [string, "null"], format: date-time }
+        version: { type: integer }
+        text: { type: string }
+    MemoryList:
+      type: object
+      additionalProperties: false
+      required: [items, next_after]
+      properties:
+        next_after: { type: [string, "null"], description: "null at the end" }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, at, author, kind, subject, tags, source, expires, version]
+            properties:
+              id: { type: string }
+              at: { type: string, format: date-time }
+              author: { type: string, description: "who wrote its first version" }
+              kind: { type: string }
+              subject: { type: [string, "null"] }
+              tags: { type: array, items: { type: string } }
+              source: { type: [string, "null"] }
+              expires: { type: [string, "null"], format: date-time }
+              version: { type: integer }
+    MemoryRecall:
+      type: object
+      additionalProperties: false
+      required: [q]
+      properties:
+        q: { type: string, minLength: 1, maxLength: 2000 }
+        k: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        kinds: { type: array, maxItems: 32, items: { type: string } }
+        subject: { type: string }
+        tags: { type: array, maxItems: 16, items: { type: string }, description: "an item has to have all of them" }
+        since: { type: string, format: date-time }
+    MemoryFound:
+      type: object
+      additionalProperties: false
+      required: [items, commit, meaning]
+      properties:
+        commit: { type: integer }
+        meaning: { type: boolean }
+        incomplete: { type: boolean, description: "as in SearchAnswer" }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, at, author, kind, subject, tags, source, expires, version, text, score]
+            properties:
+              id: { type: string }
+              at: { type: string, format: date-time }
+              author: { type: string, description: "who wrote its first version" }
+              kind: { type: string }
+              subject: { type: [string, "null"] }
+              tags: { type: array, items: { type: string } }
+              source: { type: [string, "null"] }
+              expires: { type: [string, "null"], format: date-time }
+              version: { type: integer }
+              text: { type: string }
+              score: { type: number }
+    Reindex:
+      type: object
+      additionalProperties: false
+      required: [what]
+      properties:
+        what: { type: string, enum: [meaning, all] }
+    CollectionCreate:
+      type: object
+      additionalProperties: false
+      required: [path]
+      description: "Either dimension, for vectors that the caller brings, or embed true."
+      properties:
+        path: { type: string }
+        dimension: { type: integer, minimum: 1, maximum: 4096 }
+        distance: { type: string, enum: [cosine, dot, l2], default: cosine }
+        embed: { type: boolean, default: false }
+    Collection:
+      type: object
+      additionalProperties: false
+      required: [id, path, dimension, distance, embed, segments, bytes]
+      properties:
+        id: { type: string }
+        path: { type: string, description: "without .vec" }
+        dimension: { type: integer }
+        distance: { type: string, enum: [cosine, dot, l2] }
+        embed: { type: boolean }
+        items: { type: integer, description: "not in the list" }
+        segments: { type: integer }
+        bytes: { type: integer, description: "what it takes of the space, with what was replaced or deleted and is not yet merged away" }
+    CollectionList:
+      type: object
+      additionalProperties: false
+      required: [collections]
+      properties:
+        collections:
+          type: array
+          items:
+            oneOf:
+              - { $ref: "#/components/schemas/Collection" }
+              - { $ref: "#/components/schemas/DamagedCollection" }
+    DamagedCollection:
+      type: object
+      description: "A collection whose description cannot be read. It is deleted by its path."
+      additionalProperties: false
+      required: [path, damaged, segments, bytes]
+      properties:
+        path: { type: string, description: "without .vec" }
+        damaged: { type: boolean, enum: [true] }
+        segments: { type: integer }
+        bytes: { type: integer }
+    Vector:
+      type: array
+      description: "As many numbers as the dimension says, each one that a 32-bit float can hold."
+      minItems: 1
+      maxItems: 4096
+      items: { type: number }
+    Tags:
+      type: object
+      description: "Keys of 1 to 128 bytes without quotation marks, backslashes and control characters; at most 4 KB as JSON."
+      maxProperties: 16
+      additionalProperties: { type: [string, number, boolean] }
+    ItemsPut:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [id]
+            properties:
+              id: { type: string, minLength: 1, maxLength: 128, description: "compared byte by byte; no control characters; each one once in a request" }
+              vector: { $ref: "#/components/schemas/Vector" }
+              text: { type: [string, "null"], description: "at most 8 KB. A collection with embed takes the text and no vector, every other one needs the vector" }
+              tags: { $ref: "#/components/schemas/Tags" }
+    ItemsDelete:
+      type: object
+      additionalProperties: false
+      description: "Either ids or filter."
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, minLength: 1, maxLength: 128 } }
+        filter: { $ref: "#/components/schemas/Tags" }
+    ItemsQuery:
+      type: object
+      additionalProperties: false
+      required: [k]
+      description: "Either vector, or for a collection with embed the text that Muninn makes one of. An embedding name other than the one of the collection is 409 embed_unavailable with the reason changed."
+      properties:
+        text: { type: string, minLength: 1 }
+        vector: { $ref: "#/components/schemas/Vector" }
+        k: { type: integer, minimum: 1, maximum: 100 }
+        filter: { $ref: "#/components/schemas/Tags" }
+    ItemsFound:
+      type: object
+      additionalProperties: false
+      required: [items, commit]
+      properties:
+        commit: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, distance, text, tags]
+            properties:
+              id: { type: string }
+              distance: { type: number, description: "the smaller the nearer: the length of the difference (l2), 1 less the cosine (cosine), or the product with its sign turned (dot)" }
+              text: { type: [string, "null"] }
+              tags: { $ref: "#/components/schemas/Tags" }
+    Change:
+      type: object
+      required: [op, base]
+      description: "put names file or path; move names file and gives the new path; delete, restore and purge name file or path."
+      properties:
+        op: { type: string, enum: [put, move, delete, restore, purge] }
+        file: { type: string }
+        path: { type: string }
+        base: { type: integer, minimum: 0 }
+        part: { type: string, description: "put: the name of its part" }
+        size: { type: integer, minimum: 0, description: "put: the length of its part" }
+        kind: { type: string, enum: [note, table, vectors, text, blob] }
+        media_type: { type: string }
+        version: { type: integer, minimum: 1, description: "restore: the version to make the newest" }
+        refs: { type: array, maxItems: 1000, items: { type: string }, description: "put: stated references, each as in the header odin-refs" }
+      additionalProperties: false
+    CommitResult:
+      type: object
+      required: [commit, files]
+      properties:
+        commit: { type: integer }
+        files: { type: array, items: { $ref: "#/components/schemas/File" } }
+      additionalProperties: false
+    Changes:
+      type: object
+      required: [commits, head]
+      properties:
+        head: { type: integer }
+        commits:
+          type: array
+          items:
+            type: object
+            required: [number, at, author, changes]
+            properties:
+              number: { type: integer }
+              at: { type: string, format: date-time }
+              author: { type: string }
+              changes: { type: array, items: { $ref: "#/components/schemas/Changed" } }
+            additionalProperties: false
+      additionalProperties: false
+    Changed:
+      type: object
+      required: [op]
+      properties:
+        op: { type: string, enum: [put, move, delete, restore, purge, drop, template] }
+        file: { type: string }
+        path: { type: string }
+        kind: { type: string, enum: [note, table, vectors, text, blob] }
+        media_type: { type: string }
+        version: { type: integer }
+        size: { type: integer }
+        sha256: { type: string }
+        changed_at: { type: string, format: date-time }
+        changed_by: { type: string }
+        tags: { type: array, items: { type: string } }
+        versions: { type: array, items: { type: integer }, description: "drop: the versions removed" }
+        template:
+          type: object
+          description: "template: the version the space has reached; left out for a space that was made from none"
+          properties: { id: { type: string }, version: { type: integer } }
+      additionalProperties: false

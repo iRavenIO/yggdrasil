@@ -1,0 +1,20 @@
+Subject: {{brand_name}}: eine Warnung braucht Ihre Aufmerksamkeit
+
+Eine Warnung braucht Ihre Aufmerksamkeit
+
+{{brand_name}} hat eine Warnung ausgelöst.
+
+{{alert_key}}
+
+Schweregrad: {{severity}}
+Beginn: {{started_at}}
+Betrifft: {{about}}
+Betrag: {{amount}}
+Grenze: {{limit}}
+
+Warnungen ansehen:
+{{link}}
+
+Sie erhalten diese Nachricht wegen Ihrer Rolle.
+
+{{brand_name}}

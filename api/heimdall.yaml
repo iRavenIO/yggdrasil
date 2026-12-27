@@ -1,0 +1,2328 @@
+openapi: 3.1.0
+info:
+  title: Heimdall
+  version: 0.0.0
+  license:
+    name: Apache 2.0
+    identifier: Apache-2.0
+paths:
+  /heimdall/.well-known/jwks.json:
+    get:
+      operationId: getJwks
+      summary: The public keys that access tokens are signed with.
+      responses:
+        "200":
+          description: Every key that signs or stopped less than 24 hours ago. May be kept for 300 seconds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JwkSet"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/token:
+    post:
+      operationId: postToken
+      summary: Exchange a code, or renew a session (OAuth 2.0 token endpoint).
+      description: >-
+        A confidential client proves its secret by HTTP Basic or by client_secret. A parameter given twice is
+        refused. A failure is answered in the OAuth form, except one made before the route is reached
+        (rate limit), which has the usual form. Answers are never to be kept.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type]
+              properties:
+                grant_type:
+                  type: string
+                  enum: [authorization_code, refresh_token]
+                scope:
+                  type: string
+                  description: With refresh_token. Less than was granted, for this access token only; more is invalid_scope.
+                code:
+                  type: string
+                redirect_uri:
+                  type: string
+                code_verifier:
+                  type: string
+                refresh_token:
+                  type: string
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+      responses:
+        "200":
+          description: >-
+            New tokens. A refresh token that was sent no longer works. id_token is given for a code whose
+            scopes hold openid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tokens"
+        "400":
+          description: invalid_request or unsupported_grant_type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "401":
+          description: invalid_grant or invalid_client.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "429":
+          $ref: "#/components/responses/Error"
+        "500":
+          description: internal_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "503":
+          description: A store does not answer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+  /heimdall/.well-known/openid-configuration:
+    get:
+      operationId: getDiscovery
+      summary: The OpenID Connect discovery document.
+      responses:
+        "200":
+          description: The document. May be kept for 300 seconds.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "429":
+          $ref: "#/components/responses/Error"
+  /.well-known/apple-app-site-association:
+    get:
+      operationId: getAppleApps
+      summary: The apps of Apple's systems that may use the passkeys of this address.
+      description: The setting heimdall.apps.apple. Apple's servers ask for it, without a sign-in and without a redirect.
+      responses:
+        "200":
+          description: The apps. May be kept for an hour.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [webcredentials], properties: { webcredentials: { type: object, additionalProperties: false, required: [apps], properties: { apps: { type: array, items: { type: string }, minItems: 1, maxItems: 10 } } } } }
+        "404":
+          description: No app is listed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          $ref: "#/components/responses/Error"
+  /heimdall/authorize:
+    get:
+      operationId: authorize
+      summary: Begin a sign-in of an application.
+      description: >-
+        A parameter given twice is refused. Until the client and its redirect_uri are known to be registered, a
+        fault is answered with a page and never with a redirect.
+      parameters:
+        - { name: client_id, in: query, required: true, schema: { type: string } }
+        - { name: redirect_uri, in: query, required: true, schema: { type: string } }
+        - { name: response_type, in: query, required: true, schema: { type: string, enum: [code] } }
+        - { name: scope, in: query, required: true, schema: { type: string } }
+        - { name: code_challenge, in: query, required: true, schema: { type: string } }
+        - { name: code_challenge_method, in: query, required: true, schema: { type: string, enum: [S256] } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: nonce, in: query, schema: { type: string } }
+        - { name: prompt, in: query, schema: { type: string } }
+        - { name: login_hint, in: query, schema: { type: string } }
+        - name: provider
+          in: query
+          description: >-
+            The id of a sign-in provider, one of ways.providers. The browser goes to it at once and sees no page of
+            the installation. Somebody who is signed in in this browser is not asked again, except with prompt=login.
+          schema: { type: string }
+      responses:
+        "302":
+          description: >-
+            To the sign-in page or to the provider named, with the cookie __Host-odin_txn; or to redirect_uri with a
+            code (prompt=none) or with error invalid_request, login_required, provider_not_enabled (it is off or
+            unknown) or provider_unavailable (it does not answer).
+        "400":
+          description: A page. The client or the address is not registered.
+          content:
+            text/html:
+              schema: { type: string }
+        "429":
+          description: A page. Too many sign-ins were started from this address.
+          content:
+            text/html:
+              schema: { type: string }
+        "500":
+          description: A page.
+          content:
+            text/html:
+              schema: { type: string }
+        "503":
+          description: A page. A store does not answer.
+          content:
+            text/html:
+              schema: { type: string }
+  /heimdall/userinfo:
+    get:
+      operationId: getUserinfo
+      summary: Who the bearer of an access token is.
+      description: The token of another application needs the scope openid.
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: sub, the role if one is held, and by scope email, email_verified and name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sub]
+                properties:
+                  sub: { type: string }
+                  role: { type: string }
+                  email: { type: string }
+                  email_verified: { type: boolean }
+                  name: { type: string }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/revoke:
+    post:
+      operationId: revokeToken
+      summary: End the session of a refresh token.
+      description: A confidential client proves its secret by HTTP Basic or by client_secret.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+                token_type_hint: { type: string }
+                client_id: { type: string }
+                client_secret: { type: string }
+      responses:
+        "200":
+          description: Always, whatever the token is. Only a session of the client that asks is ended.
+        "400":
+          description: invalid_request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          description: A store does not answer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthError" }
+  /heimdall/logout:
+    get:
+      operationId: logout
+      summary: End the browser's sign-in.
+      parameters:
+        - { name: client_id, in: query, schema: { type: string } }
+        - { name: post_logout_redirect_uri, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+      responses:
+        "302":
+          description: To post_logout_redirect_uri if the client registered exactly it, else to /signed-out.
+        "400":
+          description: A page. A parameter is given twice.
+          content:
+            text/html:
+              schema: { type: string }
+        "429":
+          $ref: "#/components/responses/Error"
+        "500":
+          description: A page.
+          content:
+            text/html:
+              schema: { type: string }
+        "503":
+          description: A page. A store does not answer.
+          content:
+            text/html:
+              schema: { type: string }
+  /heimdall/v1/signin/start:
+    post:
+      operationId: startSignIn
+      summary: Start a sign-in of a client that signs users in directly.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [client_id], properties: { client_id: { type: string } } }
+      responses:
+        "200":
+          description: The transaction, so that a page knows what to show next.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/transaction:
+    post:
+      operationId: readSignInTransaction
+      summary: Where a sign-in stands, for a program that holds its secret.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction], properties: { transaction: { type: string }, transaction_secret: { type: string, description: "Required in mode direct." } } }
+      responses:
+        "200":
+          description: The transaction.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/transaction/{id}:
+    get:
+      operationId: getSignInTransaction
+      summary: Where a sign-in of mode oidc stands, for the browser that began it. One of mode direct answers as unknown.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The transaction, so that a page knows what to show next.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "403":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/consent:
+    post:
+      operationId: consentSignIn
+      summary: Allow or refuse the client what it asks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, allow], properties: { transaction: { type: string }, transaction_secret: { type: string }, allow: { type: boolean } } }
+      responses:
+        "200":
+          description: The transaction, or with allow false the address to return to.
+          content:
+            application/json:
+              schema: { oneOf: [{ $ref: "#/components/schemas/Transaction" }, { $ref: "#/components/schemas/Redirect" }] }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/finish:
+    post:
+      operationId: finishSignIn
+      summary: Make the session of a ready sign-in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction], properties: { transaction: { type: string }, transaction_secret: { type: string } } }
+      responses:
+        "200":
+          description: >-
+            Mode direct: the tokens. Mode oidc: where the page sends the browser, and the cookie
+            __Host-odin_sso. Never to be kept.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - $ref: "#/components/schemas/Redirect"
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/password:
+    post:
+      operationId: signInWithPassword
+      summary: Sign in with an address and a password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, email, password], properties: { transaction: { type: string }, transaction_secret: { type: string }, email: { type: string }, password: { type: string } } }
+      responses:
+        "200":
+          description: The transaction, so that a page knows what to show next.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/register:
+    post:
+      operationId: register
+      summary: Make an account. The answer is the same for every address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, email, password, display_name], properties: { transaction: { type: string }, transaction_secret: { type: string }, email: { type: string }, password: { type: string }, display_name: { type: string }, invite: { type: string }, locale: { type: string, maxLength: 48, description: "The person's language, such as fr. It is kept with the person, and the mails come in it." } } }
+      responses:
+        "200":
+          description: The transaction, so that a page knows what to show next.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/register/verify:
+    post:
+      operationId: verifyAddress
+      summary: "Use the link that verifies an address. It needs proof: the cookie or secret of the registration, the password, or for a change of address the signed-in user (token or browser cookie). Without it 403 password_required and the link stays good."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string }, password: { type: string }, transaction: { type: string }, transaction_secret: { type: string } } }
+      responses:
+        "200":
+          description: The transaction, so that a page knows what to show next.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "204":
+          description: Verified; no transaction of this user waits.
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/register/resend:
+    post:
+      operationId: resendVerification
+      summary: Mail the verification link again. The answer is the same whether there is an account or not.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction], properties: { transaction: { type: string }, transaction_secret: { type: string } } }
+      responses:
+        "204":
+          description: Accepted.
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/password/forgot:
+    post:
+      operationId: forgotPassword
+      summary: Ask for a link that sets a new password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [email, client_id], properties: { email: { type: string }, client_id: { type: string }, locale: { type: string, maxLength: 48, description: "The language of the mail for a person who has chosen none." } } }
+      responses:
+        "204":
+          description: Whatever the address.
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/password/reset:
+    post:
+      operationId: resetPassword
+      summary: Set a new password; every session of the user ends.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token, password], properties: { token: { type: string }, password: { type: string } } }
+      responses:
+        "204":
+          description: Set.
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/install/first-owner:
+    post:
+      operationId: createFirstOwner
+      summary: Make the first owner of a fresh installation, with the setup code.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [setup_code, email, password, display_name], properties: { setup_code: { type: string }, email: { type: string }, password: { type: string }, display_name: { type: string } } }
+      responses:
+        "201":
+          description: The owner is made. Sign in as usual.
+          content:
+            application/json:
+              schema: { type: object, properties: { user: { type: string } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/members:
+    get:
+      operationId: listMembers
+      summary: The members, newest first.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: A page of members.
+          content:
+            application/json:
+              schema: { type: object, properties: { members: { type: array, items: { type: object, properties: { user: { type: object, properties: { id: { type: string }, email: { type: string }, email_verified: { type: boolean }, display_name: { type: string }, locale: { type: [string, "null"] }, status: { type: string }, role: { type: string }, groups: { type: array, items: { type: string } }, attributes: { type: object }, created_at: { type: string }, last_signin_at: { type: [string, "null"] }, version: { type: integer } } }, role: { type: string }, added_by: { type: string }, added_at: { type: string } } } }, next_cursor: { type: [string, "null"] } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/members/{user}/card:
+    get:
+      operationId: getMemberCard
+      summary: Who an active member is. For any person signed in to a first-party page; no key and no application.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: user, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The member's card.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [id, display_name, email], properties: { id: { type: string }, display_name: { type: string }, email: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/members/{id}:
+    put:
+      operationId: putMember
+      summary: Give a user a role or change it. Never the role owner. A lowered role ends the sessions.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [role], properties: { role: { type: string, enum: [admin, developer, reader, manager] }, revoke_keys: { type: array, items: { type: string } } } }
+      responses:
+        "200":
+          description: The member.
+          content:
+            application/json:
+              schema: { type: object, properties: { user: { type: object, properties: { id: { type: string }, email: { type: string }, email_verified: { type: boolean }, display_name: { type: string }, locale: { type: [string, "null"] }, status: { type: string }, role: { type: string }, groups: { type: array, items: { type: string } }, attributes: { type: object }, created_at: { type: string }, last_signin_at: { type: [string, "null"] }, version: { type: integer } } }, role: { type: string }, added_by: { type: string }, added_at: { type: string } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeMember
+      summary: Remove a member and end the sessions. The owner cannot be removed.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { revoke_keys: { type: array, items: { type: string } } } }
+      responses:
+        "204":
+          description: The user is no member.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/members/transfer-owner:
+    post:
+      operationId: transferOwner
+      summary: The owner, after a sign-in less than 10 minutes old, hands the role on and becomes admin.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [user], properties: { user: { type: string } } }
+      responses:
+        "204":
+          description: The role has moved, and the former owner is signed out.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/invites:
+    get:
+      operationId: listInvites
+      summary: The invitations, newest first. No token is ever listed.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: A page of invitations.
+          content:
+            application/json:
+              schema: { type: object, properties: { invites: { type: array, items: { type: object, properties: { id: { type: string }, email: { type: string }, role: { type: [string, "null"] }, expires_at: { type: string }, used_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string } } } }, next_cursor: { type: [string, "null"] } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createInvite
+      summary: Invite an address. The link with the token is mailed, once.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 1, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [email], properties: { email: { type: string }, role: { type: string, enum: [admin, developer, reader, manager] }, locale: { type: string, maxLength: 48, description: "The language of the mail." } } }
+      responses:
+        "201":
+          description: The invitation.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, email: { type: string }, role: { type: [string, "null"] }, expires_at: { type: string }, used_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/invites/{id}:
+    delete:
+      operationId: deleteInvite
+      summary: Withdraw an invitation.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: There is no such invitation.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/keys:
+    get:
+      operationId: listKeys
+      summary: The keys, newest first. No key's string is ever listed. A signed-in member with heimdall.keys.read.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: owner, in: query, required: false, schema: { type: string, enum: [installation, user] } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: A page of keys.
+          content:
+            application/json:
+              schema: { type: object, properties: { keys: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, hint: { type: string }, owner_user: { type: [string, "null"] }, scopes: { type: array, items: { type: string } }, expires_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string }, revoked_at: { type: [string, "null"] }, last_used_on: { type: [string, "null"] } } } }, next_cursor: { type: [string, "null"] } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createKey
+      summary: Make a key of the installation. A signed-in member with heimdall.keys.write who holds every scope asked for.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name, scopes], properties: { name: { type: string }, scopes: { type: array, minItems: 1, items: { type: string } }, expires_at: { type: string, format: date-time } } }
+      responses:
+        "201":
+          description: The key, with its string this once.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, name: { type: string }, hint: { type: string }, owner_user: { type: [string, "null"] }, scopes: { type: array, items: { type: string } }, expires_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string }, revoked_at: { type: [string, "null"] }, last_used_on: { type: [string, "null"] }, secret: { type: string } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/keys/{id}:
+    get:
+      operationId: getKey
+      summary: One key, of the installation or of a user, revoked or not. Its string is never given. A signed-in member with heimdall.keys.read.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The key.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, name: { type: string }, hint: { type: string }, owner_user: { type: [string, "null"] }, scopes: { type: array, items: { type: string } }, expires_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string }, revoked_at: { type: [string, "null"] }, last_used_on: { type: [string, "null"] } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: revokeKey
+      summary: Revoke a key. Safe to repeat. A signed-in member with heimdall.keys.write.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: The key is revoked.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/email-code/send:
+    post:
+      operationId: sendEmailCode
+      summary: Mail a code to an address. The answer is the same for every address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, email], properties: { transaction: { type: string }, transaction_secret: { type: string }, email: { type: string }, locale: { type: string, maxLength: 48, description: "The language of the mail for a person who has chosen none." } } }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/email-code/verify:
+    post:
+      operationId: verifyEmailCode
+      summary: Pass the first factor with the mailed code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, code], properties: { transaction: { type: string }, transaction_secret: { type: string }, code: { type: string, description: "The eight digits of the mail." } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/passkey/options:
+    post:
+      operationId: passkeyRequestOptions
+      summary: WebAuthn request options for a sign-in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction], properties: { transaction: { type: string }, transaction_secret: { type: string } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/passkey/verify:
+    post:
+      operationId: verifyPasskey
+      summary: Pass the first factor with a passkey. credential is a PublicKeyCredential as JSON.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, credential], properties: { transaction: { type: string }, transaction_secret: { type: string }, credential: { type: object } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/totp:
+    post:
+      operationId: passSecondFactor
+      summary: Pass the second factor with a time-based code or a recovery code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [transaction, code], properties: { transaction: { type: string }, transaction_secret: { type: string }, code: { type: string } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/passkeys:
+    get:
+      operationId: listPasskeys
+      summary: The signed-in user's passkeys.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { passkeys: { type: array, items: { type: object } } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: addPasskey
+      summary: Add a passkey.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name, credential], properties: { name: { type: string }, credential: { type: object } } }
+      responses:
+        "201":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/passkeys/options:
+    post:
+      operationId: passkeyCreationOptions
+      summary: WebAuthn creation options.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { code: { type: string, description: "A time-based or recovery code, in place of a sign-in not older than 10 minutes." } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/passkeys/{id}:
+    delete:
+      operationId: removePasskey
+      summary: Remove a passkey, unless it is the last way to sign in.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { code: { type: string } }, description: "The code of a time-based second factor, for a sign-in that is not recent." }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/totp:
+    post:
+      operationId: newTOTP
+      summary: A new secret for a time-based code. Shown once.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, required: [secret, uri], properties: { secret: { type: string }, uri: { type: string } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeTOTP
+      summary: Remove the time-based code, with a code or right after a sign-in.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { code: { type: string } } }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/totp/confirm:
+    post:
+      operationId: confirmTOTP
+      summary: Confirm the secret. Answers the recovery codes, once.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, properties: { recovery_codes: { type: array, items: { type: string } } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/sso/{provider}:
+    get:
+      operationId: toProvider
+      summary: Send the browser that began a sign-in to an outside provider.
+      security: []
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string } }
+        - { name: txn, in: query, required: true, schema: { type: string } }
+      responses:
+        "302":
+          description: To the provider.
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "410":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "502":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/signin/sso/callback:
+    get:
+      operationId: fromProvider
+      summary: The provider's return. Only the browser that began the sign-in can use it.
+      security: []
+      parameters:
+        - { name: state, in: query, required: true, schema: { type: string } }
+        - { name: code, in: query, required: false, schema: { type: string } }
+        - { name: error, in: query, required: false, schema: { type: string } }
+        - { name: iss, in: query, required: false, schema: { type: string } }
+      responses:
+        "302":
+          description: To /signin of the panel, or to /error with a code.
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: providerForm
+      summary: The provider's return as a form post (Apple). The browser is sent on to the same address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, required: [state], properties: { state: { type: string }, code: { type: string }, error: { type: string }, user: { type: string } } }
+      responses:
+        "302":
+          description: To /error with a code.
+        "303":
+          description: To the GET of the same path.
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/providers:
+    get:
+      operationId: listProviders
+      summary: The outside sign-in providers. No secret is ever listed.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: All of them.
+          content:
+            application/json:
+              schema: { type: object, properties: { providers: { type: array, items: { type: object, properties: { id: { type: string }, kind: { type: string, enum: [google, apple, microsoft, github, oidc] }, name: { type: string }, issuer: { type: string }, client_id: { type: string }, scopes: { type: string }, allowed_domains: { type: array, items: { type: string } }, join_verified_email: { type: boolean }, enabled: { type: boolean }, version: { type: integer } } } } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createProvider
+      summary: Add an outside sign-in provider, at most 20.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [kind, name, client_id, client_secret], properties: { kind: { type: string, enum: [google, apple, microsoft, github, oidc] }, name: { type: string }, issuer: { type: string }, client_id: { type: string }, client_secret: { type: string, writeOnly: true }, scopes: { type: string }, allowed_domains: { type: array, items: { type: string } }, join_verified_email: { type: boolean }, enabled: { type: boolean } } }
+      responses:
+        "201":
+          description: The provider.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, kind: { type: string, enum: [google, apple, microsoft, github, oidc] }, name: { type: string }, issuer: { type: string }, client_id: { type: string }, scopes: { type: string }, allowed_domains: { type: array, items: { type: string } }, join_verified_email: { type: boolean }, enabled: { type: boolean }, version: { type: integer } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/providers/{id}:
+    patch:
+      operationId: changeProvider
+      summary: Change a provider. Its kind and issuer stay.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [version], properties: { kind: { type: string, enum: [google, apple, microsoft, github, oidc] }, name: { type: string }, issuer: { type: string }, client_id: { type: string }, client_secret: { type: string, writeOnly: true }, scopes: { type: string }, allowed_domains: { type: array, items: { type: string } }, join_verified_email: { type: boolean }, enabled: { type: boolean }, version: { type: integer } } }
+      responses:
+        "200":
+          description: The provider.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, kind: { type: string, enum: [google, apple, microsoft, github, oidc] }, name: { type: string }, issuer: { type: string }, client_id: { type: string }, scopes: { type: string }, allowed_domains: { type: array, items: { type: string } }, join_verified_email: { type: boolean }, enabled: { type: boolean }, version: { type: integer } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteProvider
+      summary: Remove a provider. Its identities stay, unusable.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/providers/{id}/test:
+    post:
+      operationId: testProvider
+      summary: Fetch the discovery document and the keys.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: What came of it.
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean }, code: { type: string }, reason: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me:
+    get:
+      operationId: showMe
+      summary: The caller's own account.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, email: { type: string }, email_verified: { type: boolean }, display_name: { type: string }, locale: { type: [string, "null"] }, role: { type: string }, rights: { type: array, description: "What a manager may do. Empty for every other role.", items: { type: string } }, groups: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }, attributes: { type: object, additionalProperties: {} }, has_password: { type: boolean }, has_totp: { type: boolean }, created_at: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: changeMe
+      summary: Change the display name and the language.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { display_name: { type: string }, locale: { type: [string, "null"] } } }
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, email: { type: string }, email_verified: { type: boolean }, display_name: { type: string }, locale: { type: [string, "null"] }, role: { type: string }, groups: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }, attributes: { type: object, additionalProperties: {} }, has_password: { type: boolean }, has_totp: { type: boolean }, created_at: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteMe
+      summary: Delete the account. Needs the password or a recent sign-in; the owner is refused.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { password: { type: string } } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/password:
+    post:
+      operationId: changePassword
+      summary: Change or set the password, and end every other session.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [new], properties: { current: { type: string }, new: { type: string } } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/email:
+    post:
+      operationId: changeEmail
+      summary: Mail a link to a new address. Needs the password or a recent sign-in.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string }, password: { type: string } } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/identities:
+    get:
+      operationId: listIdentities
+      summary: The caller's identities at outside providers.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: All of them.
+          content:
+            application/json:
+              schema: { type: object, properties: { identities: { type: array, items: { type: object, properties: { id: { type: string }, provider: { type: object, properties: { id: { type: string }, name: { type: string }, kind: { type: string } } }, created_at: { type: string }, last_used_at: { type: [string, "null"] } } } }, available: { description: "The providers that are switched on and not linked yet.", type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, kind: { type: string } } } } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: linkIdentity
+      summary: Begin to link a provider to the caller's account.
+      description: >-
+        Needs a sign-in not older than 10 minutes. The answer sets the cookie __Host-odin_txn, so a page asks for it
+        with its own cookies and then sends this same browser to url. The provider sends the browser back, and it
+        ends at <base>/account/security, with refused=<code> when nothing was linked: identity_taken (it belongs to
+        another account), domain_not_allowed, forbidden (the person said no), transaction_expired or
+        provider_unavailable.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [provider], properties: { provider: { type: string } } }
+      responses:
+        "200":
+          description: Where the browser goes.
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "502":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/identities/{id}:
+    delete:
+      operationId: removeIdentity
+      summary: Unlink a provider, unless it is the last way to sign in.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { code: { type: string } } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/sessions:
+    get:
+      operationId: listSessions
+      summary: The caller's sessions.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: All of them.
+          content:
+            application/json:
+              schema: { type: object, properties: { sessions: { type: array, items: { type: object, properties: { id: { type: string }, client: { type: object, properties: { id: { type: string }, name: { type: string } } }, ua: { type: string }, created_at: { type: string }, last_seen_at: { type: string }, current: { type: boolean } } } } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: endOtherSessions
+      summary: End every session but this one.
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/sessions/{id}:
+    delete:
+      operationId: endSession
+      summary: End one of the caller's own sessions.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/keys:
+    get:
+      operationId: listOwnKeys
+      summary: The caller's own keys.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: All that are not revoked.
+          content:
+            application/json:
+              schema: { type: object, properties: { keys: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, hint: { type: string }, owner_user: { type: [string, "null"] }, scopes: { type: array, items: { type: string } }, expires_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string }, revoked_at: { type: [string, "null"] }, last_used_on: { type: [string, "null"] }, secret: { type: string } } } }, next_cursor: { type: [string, "null"] } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createOwnKey
+      summary: Make a key that acts as the caller. Needs a recent sign-in.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, scopes: { type: array, items: { type: string }, description: "of huginn.call, muninn.user and saga.ingest; huginn.call when left out. saga.ingest sends records of calls and reads nothing; no application may have it" }, expires_at: { type: string } } }
+      responses:
+        "201":
+          description: The key, with its secret once.
+          content:
+            application/json:
+              schema: { type: object, properties: { id: { type: string }, name: { type: string }, hint: { type: string }, owner_user: { type: [string, "null"] }, scopes: { type: array, items: { type: string } }, expires_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string }, revoked_at: { type: [string, "null"] }, last_used_on: { type: [string, "null"] }, secret: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "400":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/keys/{id}:
+    delete:
+      operationId: removeOwnKey
+      summary: Revoke one of the caller's own keys.
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/me/export:
+    get:
+      operationId: exportMe
+      summary: Everything held about the caller, as one document.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The document.
+          content:
+            application/json:
+              schema: { type: object, properties: { user: { type: object, additionalProperties: {} }, identities: { type: array, items: { type: object, properties: { provider: { type: string }, created_at: { type: string } } } }, passkeys: { type: array, items: { type: string } }, groups: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }, attributes: { type: object, additionalProperties: {} } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/users:
+    get:
+      operationId: listUsers
+      summary: "Users, the newest first. Also attr.<name>=<value>. The deleted only with status=deleted."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: group, in: query, schema: { type: string } }
+        - { name: role, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [users, next_cursor], properties: { users: { type: array, items: { $ref: "#/components/schemas/UserListed" } }, next_cursor: { type: [string, "null"] } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: addUser
+      summary: "Make an account. Without a password a link to set one is mailed. Attributes and groups also need users.write."
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [email, display_name], properties: { email: { type: string }, display_name: { type: string }, password: { type: string }, email_verified: { type: boolean }, attributes: { type: object }, groups: { type: array, items: { type: string } } } }
+      responses:
+        "201":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/users/{id}:
+    get:
+      operationId: showUser
+      summary: "One user."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: changeUser
+      summary: "Change a user over a version. Suspending ends every sign-in and stops the keys."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [version], properties: { version: { type: integer }, display_name: { type: string }, status: { type: string, enum: [active, suspended] }, attributes: { type: object }, groups: { type: array, items: { type: string }, maxItems: 20 }, revoke_keys: { type: array, items: { type: string }, description: "Keys of the installation that the person made, to revoke with a suspension. Needs heimdall.keys.write." } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeUser
+      summary: "Delete an account, as deleteMe does. revoke_keys names installation keys the user made (needs keys.write)."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { revoke_keys: { type: array, items: { type: string } } } }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/users/{id}/sessions:
+    get:
+      operationId: listUserSessions
+      summary: "Where the user is signed in."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [sessions], properties: { sessions: { type: array, items: { type: object, additionalProperties: false, required: [id, client, ua, created_at, last_seen_at, current], properties: { id: { type: string }, client: { type: object, additionalProperties: false, required: [id, name], properties: { id: { type: string }, name: { type: string } } }, ua: { type: string }, created_at: { type: string }, last_seen_at: { type: string }, current: { type: boolean } } } } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: endUserSessions
+      summary: "Sign the user out everywhere."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/users/{id}/keys:
+    get:
+      operationId: listUserKeys
+      summary: "The keys of the user. No secret is shown."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [keys, next_cursor], properties: { keys: { type: array, items: { $ref: "#/components/schemas/Key" } }, next_cursor: { type: [string, "null"] } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/users/{id}/keys/{key}:
+    delete:
+      operationId: revokeUserKey
+      summary: "Revoke a key of the user."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/members/{id}/keys:
+    get:
+      operationId: listMadeKeys
+      summary: "Installation keys the person made, not revoked, those that act for users marked. A signed-in user with keys.read."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [keys], properties: { keys: { type: array, items: { type: object, additionalProperties: false, required: [key, acts_for_users], properties: { key: { $ref: "#/components/schemas/Key" }, acts_for_users: { type: boolean } } } } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/user-attributes:
+    get:
+      operationId: listUserAttributes
+      summary: "The attributes of a user that the deployment describes, for a page that shows them."
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [attributes], properties: { attributes: { type: array, items: { type: object, additionalProperties: false, required: [name, label, type], properties: { name: { type: string }, label: { type: string }, type: { type: string, enum: [boolean, text, number] } } } } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/groups:
+    get:
+      operationId: listGroups
+      summary: "Every group with the number of its members."
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [groups], properties: { groups: { type: array, items: { $ref: "#/components/schemas/Group" } } } }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: addGroup
+      summary: "Make a group. At most 1000."
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 60 } } }
+      responses:
+        "201":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Group" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/groups/{id}:
+    patch:
+      operationId: renameGroup
+      summary: "Rename a group."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 60 } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Group" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeGroup
+      summary: "Delete a group and its memberships."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/clients:
+    get:
+      operationId: listClients
+      summary: "Every client. No secret is shown."
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: false, required: [clients], properties: { clients: { type: array, items: { $ref: "#/components/schemas/Client" } } } }
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: addClient
+      summary: "Register a client. A confidential one gets its secret in this answer only."
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name, kind, redirect_uris], properties: { name: { type: string, maxLength: 60 }, kind: { type: string, enum: [public, confidential] }, redirect_uris: { type: array, items: { type: string }, maxItems: 10 }, logout_uris: { type: array, items: { type: string }, maxItems: 10 }, allowed_origins: { type: array, items: { type: string }, maxItems: 10 }, direct_signin: { type: boolean }, own_app: { type: boolean, description: "The installation's own app: its own screens give all its scopes without a page of consent. Only the owner sets it, on a public client with direct_signin; every change of such a client is then the owner's." }, scopes: { type: array, items: { type: string, enum: [openid, email, profile, offline_access, huginn.call, muninn.user] }, minItems: 1, description: "What the application may ask for. Holds openid." } } }
+      responses:
+        "201":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Client" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/clients/{id}:
+    patch:
+      operationId: changeClient
+      summary: "Change a client over a version. enabled false ends its sessions and consents. A first-party or tool client is refused. A client marked own_app is changed by the owner only, and taking the mark off ends its sessions. A client made confidential gets a secret in this answer."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [version], properties: { version: { type: integer }, enabled: { type: boolean }, name: { type: string, maxLength: 60 }, kind: { type: string, enum: [public, confidential] }, redirect_uris: { type: array, items: { type: string }, maxItems: 10 }, logout_uris: { type: array, items: { type: string }, maxItems: 10 }, allowed_origins: { type: array, items: { type: string }, maxItems: 10 }, direct_signin: { type: boolean }, own_app: { type: boolean, description: "The installation's own app: its own screens give all its scopes without a page of consent. Only the owner sets it, on a public client with direct_signin; every change of such a client is then the owner's." }, scopes: { type: array, items: { type: string, enum: [openid, email, profile, offline_access, huginn.call, muninn.user] }, minItems: 1, description: "What the application may ask for. Holds openid." } } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Client" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeClient
+      summary: "Delete a client with its sessions and consents. 409 in_use for a first-party or tool client."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /heimdall/v1/clients/{id}/secret:
+    post:
+      operationId: newClientSecret
+      summary: "Replace the secret of a confidential client. The new one is in this answer only."
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Client" }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  responses:
+    Error:
+      description: The usual error form.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+            details:
+              type: object
+              additionalProperties: {}
+    OAuthError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        error_description:
+          type: string
+    Jwk:
+      type: object
+      required: [kty, crv, x, y, kid, use, alg]
+      properties:
+        kty:
+          type: string
+        crv:
+          type: string
+        x:
+          type: string
+        y:
+          type: string
+        kid:
+          type: string
+        use:
+          type: string
+        alg:
+          type: string
+    JwkSet:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: "#/components/schemas/Jwk"
+    Tokens:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+        refresh_token:
+          type: string
+        scope:
+          type: string
+        id_token:
+          type: string
+    Transaction:
+      type: object
+      required: [transaction, mode, state, ways, client, registration, scopes]
+      properties:
+        scopes: { type: array, items: { type: string }, description: "What the application asks; empty in mode direct." }
+        transaction: { type: string }
+        mode: { type: string, enum: [oidc, direct] }
+        transaction_secret: { type: string, description: "Only in the answer of signin/start. Send it with every later call for this transaction." }
+        state: { type: string, enum: [first_factor, second_factor, verify_email, consent, ready] }
+        ways:
+          type: object
+          required: [password, email_code, passkey, providers]
+          properties:
+            password: { type: boolean }
+            email_code: { type: boolean }
+            passkey: { type: boolean }
+            providers:
+              type: array
+              items:
+                type: object
+                required: [id, name, kind]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  kind: { type: string }
+        client:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            redirect_host: { type: string, description: "Only for a client that is not first-party: the host of the return address, with a port that is not the scheme's own, or the scheme of an application's own address." }
+        registration: { type: string, enum: [closed, invite, open] }
+    UserListed: { type: object, additionalProperties: false, required: [id, email, email_verified, display_name, locale, status, role, groups, attributes, created_at, last_signin_at, version], properties: { id: { type: string }, email: { type: string }, email_verified: { type: boolean }, display_name: { type: string }, locale: { type: [string, "null"] }, status: { type: string, enum: [active, suspended, deleted] }, role: { type: string }, groups: { type: array, items: { type: string } }, attributes: { type: object }, created_at: { type: string }, last_signin_at: { type: [string, "null"] }, version: { type: integer } } }
+    User: { type: object, additionalProperties: false, required: [id, email, email_verified, display_name, locale, status, role, groups, attributes, created_at, last_signin_at, version, sign_in], properties: { id: { type: string }, email: { type: string }, email_verified: { type: boolean }, display_name: { type: string }, locale: { type: [string, "null"] }, status: { type: string, enum: [active, suspended, deleted] }, role: { type: string }, groups: { type: array, items: { type: string } }, attributes: { type: object }, created_at: { type: string }, last_signin_at: { type: [string, "null"] }, version: { type: integer }, sign_in: { type: object, additionalProperties: false, required: [password, passkeys, providers, totp], properties: { password: { type: boolean }, passkeys: { type: integer }, providers: { type: array, items: { type: string } }, totp: { type: boolean } } } } }
+    Group: { type: object, additionalProperties: false, required: [id, name, members, created_at], properties: { id: { type: string }, name: { type: string }, members: { type: integer }, created_at: { type: string } } }
+    Client: { type: object, additionalProperties: false, required: [id, name, kind, redirect_uris, logout_uris, allowed_origins, first_party, tool, direct_signin, own_app, enabled, scopes, version], properties: { scopes: { type: array, items: { type: string } }, id: { type: string }, name: { type: string }, kind: { type: string, enum: [public, confidential] }, redirect_uris: { type: array, items: { type: string } }, logout_uris: { type: array, items: { type: string } }, allowed_origins: { type: array, items: { type: string } }, first_party: { type: boolean }, tool: { type: boolean }, direct_signin: { type: boolean }, own_app: { type: boolean }, enabled: { type: boolean }, version: { type: integer }, secret: { type: string } } }
+    Key: { type: object, additionalProperties: false, required: [id, name, hint, owner_user, scopes, expires_at, created_by, created_at, revoked_at, last_used_on], properties: { id: { type: string }, name: { type: string }, hint: { type: string }, owner_user: { type: [string, "null"] }, scopes: { type: array, items: { type: string } }, expires_at: { type: [string, "null"] }, created_by: { type: string }, created_at: { type: string }, revoked_at: { type: [string, "null"] }, last_used_on: { type: [string, "null"] } } }
+    Redirect:
+      type: object
+      required: [redirect_to]
+      properties:
+        redirect_to: { type: string }

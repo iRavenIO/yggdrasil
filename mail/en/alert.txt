@@ -1,0 +1,20 @@
+Subject: {{brand_name}}: an alert needs your attention
+
+An alert needs your attention
+
+{{brand_name}} raised an alert.
+
+{{alert_key}}
+
+Severity: {{severity}}
+Began: {{started_at}}
+About: {{about}}
+Amount: {{amount}}
+Limit: {{limit}}
+
+See the alerts:
+{{link}}
+
+You get this message because of your role.
+
+{{brand_name}}

@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { BarChart } from './BarChart';
+
+const series = [
+  { key: 'calls', name: 'Calls' },
+  { key: 'errors', name: 'Errors' },
+];
+const data = [
+  { label: 'Monday', values: { calls: 12, errors: 2 } },
+  { label: 'Tuesday', values: { calls: 18, errors: 1 } },
+];
+
+const meta: Meta<typeof BarChart> = {
+  title: 'Charts/BarChart',
+  component: BarChart,
+  args: { title: 'Calls by day', series, data },
+};
+export default meta;
+type Story = StoryObj<typeof BarChart>;
+
+export const Default: Story = {};
+export const Loading: Story = { args: { loading: true } };
+export const Empty: Story = { args: { data: [] } };
+export const Failed: Story = {
+  args: { error: { code: 'internal', message: 'The server failed.', requestId: 'r-1' } },
+};
+export const German: Story = {
+  args: {
+    title: 'Benutzerberechtigungsverwaltungseinstellungen',
+    series: [{ key: 'calls', name: 'Benutzerberechtigungsverwaltungseinstellungen' }],
+  },
+};

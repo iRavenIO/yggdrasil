@@ -1,0 +1,155 @@
+{
+  "en": {
+    "alert": {
+      "alert_key": {
+        "huginn.ceiling.warn": "A spending ceiling is nearly reached.",
+        "huginn.ceiling.reached": "A spending ceiling is reached. Calls under it are refused.",
+        "huginn.route.unhealthy": "A route to a model is failing.",
+        "huginn.model.unavailable": "A model is not available.",
+        "huginn.provider.auth": "A provider refused its key.",
+        "huginn.price.missing": "A model has no price, so its use is not counted in money.",
+        "huginn.catalogue.large": "The catalogue of models has grown large.",
+        "huginn.meter.rebuilding": "The usage counts are being rebuilt.",
+        "odin.mail.template_broken": "A mail template is broken. A plain text was sent instead.",
+        "odin.webhook.disabled": "A webhook was switched off."
+      },
+      "severity": {
+        "info": "For information",
+        "warning": "Warning",
+        "critical": "Critical"
+      },
+      "about": {
+        "subject kind tenant": "The whole installation",
+        "subject kind tenant, window day": "The whole installation, per day",
+        "subject kind tenant, window week": "The whole installation, per week",
+        "subject kind tenant, window month": "The whole installation, per month",
+        "subject kind group": "A group",
+        "subject kind group, window day": "A group, per day",
+        "subject kind group, window week": "A group, per week",
+        "subject kind group, window month": "A group, per month",
+        "subject kind user": "A user",
+        "subject kind user, window day": "A user, per day",
+        "subject kind user, window week": "A user, per week",
+        "subject kind user, window month": "A user, per month",
+        "subject kind key": "A key",
+        "subject kind key, window day": "A key, per day",
+        "subject kind key, window week": "A key, per week",
+        "subject kind key, window month": "A key, per month",
+        "subject kind installation": "The whole installation",
+        "subject kind installation, window day": "The whole installation, per day",
+        "subject kind installation, window week": "The whole installation, per week",
+        "subject kind installation, window month": "The whole installation, per month"
+      }
+    },
+    "invite_member": {
+      "role": {
+        "owner": "Owner",
+        "admin": "Administrator",
+        "developer": "Developer",
+        "reader": "Reader"
+      }
+    }
+  },
+  "nl": {
+    "alert": {
+      "alert_key": {
+        "huginn.ceiling.warn": "Een uitgavenplafond is bijna bereikt.",
+        "huginn.ceiling.reached": "Een uitgavenplafond is bereikt. Aanroepen eronder worden geweigerd.",
+        "huginn.route.unhealthy": "Een route naar een model faalt.",
+        "huginn.model.unavailable": "Een model is niet beschikbaar.",
+        "huginn.provider.auth": "Een aanbieder heeft zijn sleutel geweigerd.",
+        "huginn.price.missing": "Een model heeft geen prijs, dus het gebruik ervan wordt niet in geld geteld.",
+        "huginn.catalogue.large": "De catalogus van modellen is groot geworden.",
+        "huginn.meter.rebuilding": "De gebruikstellingen worden opnieuw opgebouwd.",
+        "odin.mail.template_broken": "Een mailsjabloon is defect. In plaats daarvan is platte tekst verstuurd.",
+        "odin.webhook.disabled": "Een webhook is uitgeschakeld."
+      },
+      "severity": {
+        "info": "Ter informatie",
+        "warning": "Waarschuwing",
+        "critical": "Kritiek"
+      },
+      "about": {
+        "subject kind tenant": "De hele installatie",
+        "subject kind tenant, window day": "De hele installatie, per dag",
+        "subject kind tenant, window week": "De hele installatie, per week",
+        "subject kind tenant, window month": "De hele installatie, per maand",
+        "subject kind group": "Een groep",
+        "subject kind group, window day": "Een groep, per dag",
+        "subject kind group, window week": "Een groep, per week",
+        "subject kind group, window month": "Een groep, per maand",
+        "subject kind user": "Een gebruiker",
+        "subject kind user, window day": "Een gebruiker, per dag",
+        "subject kind user, window week": "Een gebruiker, per week",
+        "subject kind user, window month": "Een gebruiker, per maand",
+        "subject kind key": "Een sleutel",
+        "subject kind key, window day": "Een sleutel, per dag",
+        "subject kind key, window week": "Een sleutel, per week",
+        "subject kind key, window month": "Een sleutel, per maand",
+        "subject kind installation": "De hele installatie",
+        "subject kind installation, window day": "De hele installatie, per dag",
+        "subject kind installation, window week": "De hele installatie, per week",
+        "subject kind installation, window month": "De hele installatie, per maand"
+      }
+    },
+    "invite_member": {
+      "role": {
+        "owner": "Eigenaar",
+        "admin": "Beheerder",
+        "developer": "Ontwikkelaar",
+        "reader": "Lezer"
+      }
+    }
+  },
+  "de": {
+    "alert": {
+      "alert_key": {
+        "huginn.ceiling.warn": "Eine Ausgabengrenze ist fast erreicht.",
+        "huginn.ceiling.reached": "Eine Ausgabengrenze ist erreicht. Aufrufe darunter werden abgelehnt.",
+        "huginn.route.unhealthy": "Ein Weg zu einem Modell schlägt fehl.",
+        "huginn.model.unavailable": "Ein Modell ist nicht verfügbar.",
+        "huginn.provider.auth": "Ein Anbieter hat seinen Schlüssel abgelehnt.",
+        "huginn.price.missing": "Ein Modell hat keinen Preis, daher wird seine Nutzung nicht in Geld gezählt.",
+        "huginn.catalogue.large": "Der Modellkatalog ist groß geworden.",
+        "huginn.meter.rebuilding": "Die Nutzungszähler werden neu aufgebaut.",
+        "odin.mail.template_broken": "Eine E-Mail-Vorlage ist defekt. Stattdessen wurde reiner Text gesendet.",
+        "odin.webhook.disabled": "Ein Webhook wurde abgeschaltet."
+      },
+      "severity": {
+        "info": "Zur Information",
+        "warning": "Warnung",
+        "critical": "Kritisch"
+      },
+      "about": {
+        "subject kind tenant": "Die ganze Installation",
+        "subject kind tenant, window day": "Die ganze Installation, pro Tag",
+        "subject kind tenant, window week": "Die ganze Installation, pro Woche",
+        "subject kind tenant, window month": "Die ganze Installation, pro Monat",
+        "subject kind group": "Eine Gruppe",
+        "subject kind group, window day": "Eine Gruppe, pro Tag",
+        "subject kind group, window week": "Eine Gruppe, pro Woche",
+        "subject kind group, window month": "Eine Gruppe, pro Monat",
+        "subject kind user": "Ein Benutzer",
+        "subject kind user, window day": "Ein Benutzer, pro Tag",
+        "subject kind user, window week": "Ein Benutzer, pro Woche",
+        "subject kind user, window month": "Ein Benutzer, pro Monat",
+        "subject kind key": "Ein Schlüssel",
+        "subject kind key, window day": "Ein Schlüssel, pro Tag",
+        "subject kind key, window week": "Ein Schlüssel, pro Woche",
+        "subject kind key, window month": "Ein Schlüssel, pro Monat",
+        "subject kind installation": "Die ganze Installation",
+        "subject kind installation, window day": "Die ganze Installation, pro Tag",
+        "subject kind installation, window week": "Die ganze Installation, pro Woche",
+        "subject kind installation, window month": "Die ganze Installation, pro Monat"
+      }
+    },
+    "invite_member": {
+      "role": {
+        "owner": "Inhaber",
+        "admin": "Administrator",
+        "developer": "Entwickler",
+        "reader": "Leser"
+      }
+    }
+  }
+}

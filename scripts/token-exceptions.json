@@ -1,0 +1,25 @@
+{
+  "allowed": [
+    {
+      "files": "^packages/ui/src/tokens\\.test\\.ts$",
+      "value": "#2c3a35|#121817",
+      "reason": "The two colours in which tokens.css differs from the design on purpose. The test names them beside the reason."
+    },
+    {
+      "files": "\\.test\\.tsx?$|/e2e/|/test/",
+      "value": "[^#].*",
+      "reason": "A test names classes, sizes and times on purpose. A colour does not stand in one."
+    },
+    {
+      "files": "^packages/ui/src/app-shell/NavMenu\\.tsx$",
+      "value": "47\\.5rem",
+      "reason": "A media query in a script cannot read a token. tokens.test.ts compares it with --breakpoint-md."
+    },
+    {
+      "files": "^packages/ui/src/chart/plot\\.tsx$",
+      "value": "0\\.32em",
+      "reason": "Puts the middle of a word on a line of the chart. It goes with the size of the text."
+    }
+  ],
+  "stillToRebuild": []
+}

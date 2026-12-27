@@ -1,0 +1,9 @@
+Subject: {{brand_name}}: dies ist eine Testnachricht
+
+Die E-Mail funktioniert
+
+{{brand_name}} hat diese Nachricht gesendet, um die E-Mail-Einstellungen zu prüfen.
+
+Sie können diese Nachricht ignorieren.
+
+{{brand_name}}

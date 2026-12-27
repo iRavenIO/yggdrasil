@@ -1,0 +1,9 @@
+Subject: {{brand_name}}: dit is een testbericht
+
+De mail werkt
+
+{{brand_name}} heeft dit bericht gestuurd om de mailinstellingen te testen.
+
+U kunt dit bericht negeren.
+
+{{brand_name}}

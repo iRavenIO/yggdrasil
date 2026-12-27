@@ -1,0 +1,1563 @@
+openapi: 3.1.0
+info:
+  title: Odin
+  version: "0"
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+paths:
+  /odin/v1/install:
+    get:
+      operationId: "getInstallation"
+      summary: "The state of the installation; for the signed-in owner also each step. Public."
+      responses:
+        "200":
+          description: "The installation"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Installation"}
+        "401":
+          description: "invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/install/check-address:
+    post:
+      operationId: "checkAddress"
+      summary: "Asks this installation through its public address. Owner only."
+      responses:
+        "200":
+          description: "The address answers"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "422":
+          description: "resource_test_failed, with details.cause; everybody but the owner gets failed, after a fixed time"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/install/ping:
+    get:
+      operationId: "pingInstallation"
+      summary: "The value kept for n, for the check of the address. Public."
+      parameters:
+        - {"name": "n", "in": "query", "required": true, "schema": {"type": "string"}}
+      responses:
+        "200":
+          description: "The value"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["value"], "properties": {"value": {"type": "string"}}}
+        "401":
+          description: "invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/install/steps/{step}:
+    post:
+      operationId: "confirmStep"
+      summary: "Confirms a step that is only a confirmation. Owner only."
+      parameters:
+        - {"name": "step", "in": "path", "required": true, "schema": {"type": "string", "enum": ["key_service_warning", "brand"]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"type": "object", "additionalProperties": false, "required": ["done"], "properties": {"done": {"const": true}}}
+      responses:
+        "200":
+          description: "The steps"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["steps"], "properties": {"steps": {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/Step"}}}}
+        "400":
+          description: "invalid_request"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/install/finish:
+    post:
+      operationId: "finishInstallation"
+      summary: "Moves to installed. Owner only."
+      responses:
+        "200":
+          description: "Installed"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["state"], "properties": {"state": {"const": "installed"}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "install_step_missing, with details.missing, or version_conflict"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable, cache_unavailable or queue_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/brand:
+    get:
+      operationId: "getBrand"
+      summary: "The installation's name, logos and colour. Public, cacheable for 60 seconds."
+      responses:
+        "200":
+          description: "The brand"
+          content:
+            application/json:
+              schema: {"type": "object", "properties": {"name": {"type": "string"}, "logo_url": {"type": "string"}, "logo_dark_url": {"type": "string", "description": "Shown on dark grounds; without it the first logo is used. Empty when there is none."}, "color": {"type": "string"}}}
+        "401":
+          description: "invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/portal:
+    get:
+      operationId: "getPortal"
+      summary: "The public settings of the portal, without their prefix. Public, cacheable for 60 seconds."
+      responses:
+        "200":
+          description: "The settings"
+          content:
+            application/json:
+              schema: {"type": "object", "additionalProperties": true}
+        "401":
+          description: "invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/settings:
+    get:
+      operationId: "listSettings"
+      summary: "Every setting of a product, or of every product. Needs odin.settings.read."
+      parameters:
+        - {"name": "product", "in": "query", "required": false, "schema": {"type": "string"}}
+      responses:
+        "200":
+          description: "The settings"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/SettingList"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/settings/{name}:
+    get:
+      operationId: "getSetting"
+      summary: "One setting. Needs odin.settings.read."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+      responses:
+        "200":
+          description: "The setting"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Setting"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "setting_unknown"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+    put:
+      operationId: "putSetting"
+      summary: "Writes a setting over the version if_version names, 0 for one never written. Needs odin.settings.write and the write_role of the setting. A field of a resource (odin.resource.*) is refused: PUT /odin/v1/resources/{name} writes it."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/SettingWrite"}
+      responses:
+        "200":
+          description: "The setting as written"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Setting"}
+        "400":
+          description: "invalid_request or setting_invalid"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "setting_unknown"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "setting_locked or version_conflict"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+    delete:
+      operationId: "deleteSetting"
+      summary: "Takes a setting back to its default. Needs odin.settings.write and the write_role of the setting. Of a resource (odin.resource.*) only the field that switches it off is taken back, endpoint of a store and host of mail; every other field answers 403 forbidden."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        - {"name": "if_version", "in": "query", "required": true, "schema": {"type": "integer"}}
+      responses:
+        "200":
+          description: "The setting at its default"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Setting"}
+        "400":
+          description: "invalid_request or setting_invalid"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "setting_unknown"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "setting_locked or version_conflict"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/resources:
+    get:
+      operationId: "listResources"
+      summary: "Every outside system with its fields and status. Needs odin.settings.read."
+      responses:
+        "200":
+          description: "The resources"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/ResourceList"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable, queue_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/resources/{name}/test:
+    post:
+      operationId: "testResource"
+      summary: "Test a resource with the fields given; the others are the stored ones. A stored secret is used only for the stored host, port and encryption. Needs odin.settings.write."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/ResourceFields"}
+      responses:
+        "200":
+          description: "The test passed"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/ResourceTest"}
+        "400":
+          description: "invalid_request or setting_invalid"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "setting_locked"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "422":
+          description: "resource_test_failed"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable, queue_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/resources/{name}:
+    put:
+      operationId: "putResource"
+      summary: "Test, and save only when the test passed. Every field that is not locked; a secret left out stays as it is. Needs odin.resources.write."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/ResourceFields"}
+      responses:
+        "200":
+          description: "The resource as saved"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Resource"}
+        "400":
+          description: "invalid_request or setting_invalid"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "setting_locked or version_conflict"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "422":
+          description: "resource_test_failed"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable, cache_unavailable, queue_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/events:
+    get:
+      operationId: "listEvents"
+      summary: "The record of events, newest first. Needs odin.events.read."
+      parameters:
+        - {"name": "type", "in": "query", "description": "The beginning of a type, for example heimdall.user.", "schema": {"type": "string"}}
+        - {"name": "actor", "in": "query", "description": "The id of who caused the event.", "schema": {"type": "string"}}
+        - {"name": "id", "in": "query", "description": "An id that is anywhere in the data.", "schema": {"type": "string"}}
+        - {"name": "from", "in": "query", "description": "The oldest time, RFC 3339. By default 24 hours before to. At most 31 days before to.", "schema": {"type": "string", "format": "date-time"}}
+        - {"name": "to", "in": "query", "description": "The newest time, RFC 3339. By default now.", "schema": {"type": "string", "format": "date-time"}}
+        - {"name": "cursor", "in": "query", "description": "next_cursor of the page before.", "schema": {"type": "string"}}
+        - {"name": "limit", "in": "query", "description": "The most events of a page, 50 by default.", "schema": {"type": "integer", "minimum": 1, "maximum": 200}}
+      responses:
+        "200":
+          description: "A page of events"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/EventPage"}
+        "400":
+          description: "invalid_request, with details.field"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "store_unavailable, cache_unavailable or not_installed"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/documents:
+    get:
+      operationId: "listDocuments"
+      summary: "The documents that the deployment names. Needs odin.documents.write."
+      responses:
+        "200":
+          description: "Done"
+          content:
+            application/json:
+              schema: {"type": "object", "additionalProperties": false, "required": ["documents"], "properties": {"documents": {"type": "array", "items": {"$ref": "#/components/schemas/Document"}}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/documents/{name}:
+    get:
+      operationId: "readDocument"
+      summary: "The content of a document. Every signed-in person may read it, also from an application that the owner marked as own."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        - {"name": "If-None-Match", "in": "header", "schema": {"type": "string"}}
+      responses:
+        "200":
+          description: "The bytes, exactly as they were written, with the media type they were written with. ETag is the version in quotes, Repr-Digest the SHA-384."
+          headers:
+            ETag: {"schema": {"type": "string"}}
+            Repr-Digest: {"schema": {"type": "string"}}
+          content:
+            "*/*":
+              schema: {"type": "string", "format": "binary"}
+        "204":
+          description: "The document is empty. ETag is its version, \"0\" when it was never written."
+          headers:
+            ETag: {"schema": {"type": "string"}}
+        "304":
+          description: "The version of If-None-Match is the present one"
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "document_unknown: the installation names no such document. This code keeps its name and its meaning."
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+    put:
+      operationId: "putDocument"
+      summary: "Writes the content of a document, up to 256 KiB. Needs odin.documents.write."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        - {"name": "If-Match", "in": "header", "required": true, "description": "The version that was read, in quotes; \"0\" for a document never written.", "schema": {"type": "string"}}
+        - {"name": "above", "in": "query", "description": "The new version is one more than the larger of the present one and this number. For an installation that was restored from an old copy.", "schema": {"type": "integer", "minimum": 0, "maximum": 1000000000000}}
+      requestBody:
+        required: true
+        content:
+          "*/*":
+            schema: {"type": "string", "format": "binary"}
+      responses:
+        "200":
+          description: "Done"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Document"}
+        "400":
+          description: "invalid_request"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "document_unknown: the installation names no such document. This code keeps its name and its meaning."
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "version_conflict"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "413":
+          description: "document_too_large"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "428":
+          description: "version_required"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+    delete:
+      operationId: "emptyDocument"
+      summary: "Empties a document. Its version rises. Needs odin.documents.write."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        - {"name": "If-Match", "in": "header", "required": true, "description": "The version that was read, in quotes; \"0\" for a document never written.", "schema": {"type": "string"}}
+        - {"name": "above", "in": "query", "description": "The new version is one more than the larger of the present one and this number. For an installation that was restored from an old copy.", "schema": {"type": "integer", "minimum": 0, "maximum": 1000000000000}}
+      responses:
+        "200":
+          description: "Done"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Document"}
+        "400":
+          description: "invalid_request"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "document_unknown: the installation names no such document. This code keeps its name and its meaning."
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "version_conflict"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "428":
+          description: "version_required"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/documents/{name}/versions:
+    get:
+      operationId: "listDocumentVersions"
+      summary: "The last ten versions of a document, the newest first. Needs odin.documents.write."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+      responses:
+        "200":
+          description: "Done"
+          content:
+            application/json:
+              schema: {"type": "object", "additionalProperties": false, "required": ["versions"], "properties": {"versions": {"type": "array", "items": {"$ref": "#/components/schemas/Document"}}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "document_unknown: the installation names no such document. This code keeps its name and its meaning."
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/documents/{name}/versions/{version}:
+    get:
+      operationId: "readDocumentVersion"
+      summary: "The content of one version. Needs odin.documents.write."
+      parameters:
+        - {"name": "name", "in": "path", "required": true, "schema": {"type": "string"}}
+        - {"name": "version", "in": "path", "required": true, "schema": {"type": "integer"}}
+      responses:
+        "200":
+          description: "The bytes, exactly as they were written, with the media type they were written with. ETag is the version in quotes, Repr-Digest the SHA-384."
+          headers:
+            ETag: {"schema": {"type": "string"}}
+            Repr-Digest: {"schema": {"type": "string"}}
+          content:
+            "*/*":
+              schema: {"type": "string", "format": "binary"}
+        "204":
+          description: "The document is empty. ETag is its version, \"0\" when it was never written."
+          headers:
+            ETag: {"schema": {"type": "string"}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "document_unknown or not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "500":
+          description: "internal_error"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or cache_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/webhooks:
+    get:
+      operationId: "listWebhooks"
+      summary: "The webhook endpoints. Needs odin.webhooks.read."
+      responses:
+        "200":
+          description: "The endpoints"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["webhooks"], "additionalProperties": false, "properties": {"webhooks": {"type": "array", "items": {"$ref": "#/components/schemas/Webhook"}}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+    post:
+      operationId: "createWebhook"
+      summary: "Makes an endpoint. The secret is in this answer only. Needs odin.webhooks.write."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/WebhookNew"}
+      responses:
+        "201":
+          description: "The endpoint and its secret"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Webhook"}
+        "400":
+          description: "invalid_request, with details.field"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "webhook_limit, with details.max"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/webhooks/{id}:
+    patch:
+      operationId: "changeWebhook"
+      parameters:
+        - {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+      summary: "Changes the address, the types or the switch over the version that was read. Switching on clears failing_since. Needs odin.webhooks.write."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref": "#/components/schemas/WebhookChange"}
+      responses:
+        "200":
+          description: "The endpoint"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Webhook"}
+        "400":
+          description: "invalid_request, with details.field"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "409":
+          description: "version_conflict, with details.version"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+    delete:
+      operationId: "deleteWebhook"
+      parameters:
+        - {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+      summary: "Removes an endpoint. Needs odin.webhooks.write."
+      responses:
+        "204":
+          description: "Removed"
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/webhooks/{id}/secret:
+    post:
+      operationId: "newWebhookSecret"
+      parameters:
+        - {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+      summary: "Replaces the secret. The old one stops at once. Needs odin.webhooks.write."
+      responses:
+        "200":
+          description: "The new secret, shown once"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["secret"], "additionalProperties": false, "properties": {"secret": {"type": "string"}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/webhooks/{id}/test:
+    post:
+      operationId: "testWebhook"
+      parameters:
+        - {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+      summary: "Sends one event of the type odin.webhook.test now. status is 0 when nothing answered. Needs odin.webhooks.write."
+      responses:
+        "200":
+          description: "What came back"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["status", "duration_ms"], "additionalProperties": false, "properties": {"status": {"type": "integer"}, "duration_ms": {"type": "integer"}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/webhooks/{id}/deliveries:
+    get:
+      operationId: "listWebhookDeliveries"
+      parameters:
+        - {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+      summary: "The last 100 calls, newest first. Needs odin.webhooks.read."
+      responses:
+        "200":
+          description: "The calls"
+          content:
+            application/json:
+              schema: {"type": "object", "required": ["deliveries"], "additionalProperties": false, "properties": {"deliveries": {"type": "array", "items": {"$ref": "#/components/schemas/WebhookDelivery"}}}}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed, store_unavailable or key_service_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/alerts:
+    get:
+      operationId: "listAlerts"
+      summary: "The alerts: the open ones first, then the newest. An alert that changes its state between two pages can be on both or on neither. Needs odin.alerts.read."
+      parameters:
+        - {"name": "state", "in": "query", "schema": {"type": "string", "enum": ["open", "acknowledged", "closed"]}}
+        - {"name": "cursor", "in": "query", "description": "next_cursor of the page before.", "schema": {"type": "string"}}
+        - {"name": "limit", "in": "query", "description": "The most alerts of a page, 50 by default.", "schema": {"type": "integer", "minimum": 1, "maximum": 200}}
+      responses:
+        "200":
+          description: "A page of alerts"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/AlertPage"}
+        "400":
+          description: "invalid_request, with details.field"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed or store_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+  /odin/v1/alerts/{id}/acknowledge:
+    post:
+      operationId: "acknowledgeAlert"
+      parameters:
+        - {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+      summary: "Acknowledges an open alert. Of one that is acknowledged or closed nothing changes. Needs odin.alerts.write."
+      responses:
+        "200":
+          description: "The alert as it now is"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Alert"}
+        "401":
+          description: "missing_credentials, invalid_token or invalid_key"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "403":
+          description: "forbidden"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "404":
+          description: "not_found"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "429":
+          description: "rate_limited"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+        "503":
+          description: "not_installed or store_unavailable"
+          content:
+            application/json:
+              schema: {"$ref": "#/components/schemas/Error"}
+components:
+  schemas:
+    Event:
+      type: object
+      required: ["id", "at", "type", "data"]
+      additionalProperties: false
+      properties:
+        id: {"type": "string"}
+        at: {"type": "string", "format": "date-time"}
+        type: {"type": "string"}
+        actor: {"$ref": "#/components/schemas/Actor"}
+        data: {"description": "The data of the message, as its publisher wrote it"}
+    Actor:
+      type: object
+      description: "Who caused an event. Left out when nobody did."
+      required: ["kind", "id"]
+      additionalProperties: false
+      properties:
+        kind: {"type": "string"}
+        id: {"type": "string"}
+    Webhook:
+      type: object
+      required: ["id", "url", "url_shortened", "types", "enabled", "failing_since", "version", "created_by", "created_at", "may_reach_inside"]
+      additionalProperties: false
+      properties:
+        id: {"type": "string"}
+        url: {"type": "string"}
+        url_shortened: {"type": "boolean", "description": "True when url holds only the scheme and the host, for a caller without odin.webhooks.write."}
+        types: {"type": "array", "items": {"type": "string"}}
+        enabled: {"type": "boolean"}
+        failing_since: {"type": "string", "nullable": true, "format": "date-time"}
+        version: {"type": "integer"}
+        created_by: {"type": "string", "description": "Who made it, or last changed its address or switched it on."}
+        created_at: {"type": "string", "format": "date-time"}
+        may_reach_inside: {"type": "boolean", "description": "The address was written by somebody with odin.settings.write, so a private one is called while odin.net.allow_private is on."}
+        secret: {"type": "string", "description": "Only in the answer that made the endpoint."}
+    WebhookNew:
+      type: object
+      required: ["url", "types"]
+      additionalProperties: false
+      properties:
+        url: {"type": "string", "maxLength": 2048}
+        types: {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "string", "description": "The beginning of a type, with at least a product's name and its dot."}}
+    WebhookChange:
+      type: object
+      required: ["version"]
+      additionalProperties: false
+      properties:
+        version: {"type": "integer", "minimum": 1}
+        url: {"type": "string", "maxLength": 2048}
+        types: {"type": "array", "minItems": 1, "maxItems": 50, "items": {"type": "string"}}
+        enabled: {"type": "boolean"}
+    WebhookDelivery:
+      type: object
+      required: ["id", "at", "status", "duration_ms", "tries"]
+      additionalProperties: false
+      properties:
+        id: {"type": "string"}
+        at: {"type": "string", "format": "date-time"}
+        status: {"type": "integer", "description": "0 when nothing answered."}
+        duration_ms: {"type": "integer", "description": "0 for a caller without odin.settings.write when the webhook may reach inside."}
+        tries: {"type": "integer"}
+    Alert:
+      type: object
+      required: ["id", "key", "product", "severity", "state", "first_at", "last_at", "count", "data", "acknowledged_by"]
+      additionalProperties: false
+      properties:
+        id: {"type": "string"}
+        key: {"type": "string", "description": "The console has its words, keyed by this."}
+        product: {"type": "string"}
+        severity: {"type": "string", "enum": ["info", "warning", "critical"]}
+        state: {"type": "string", "enum": ["open", "acknowledged", "closed"]}
+        first_at: {"type": "string", "format": "date-time"}
+        last_at: {"type": "string", "format": "date-time"}
+        count: {"type": "integer"}
+        data: {"type": "object", "description": "Ids, numbers, switches and names only."}
+        acknowledged_by: {"type": "string", "nullable": true}
+    AlertPage:
+      type: object
+      required: ["alerts", "next_cursor"]
+      additionalProperties: false
+      properties:
+        alerts: {"type": "array", "items": {"$ref": "#/components/schemas/Alert"}}
+        next_cursor: {"type": "string", "nullable": true}
+    EventPage:
+      type: object
+      required: ["events", "next_cursor"]
+      additionalProperties: false
+      properties:
+        events: {"type": "array", "items": {"$ref": "#/components/schemas/Event"}}
+        next_cursor: {"type": ["string", "null"]}
+    Step:
+      type: object
+      additionalProperties: false
+      required: ["done", "at", "locked"]
+      properties:
+        done: {"type": "boolean"}
+        at: {"type": ["string", "null"]}
+        locked: {"type": "boolean", "description": "set by the deployment"}
+    Installation:
+      type: object
+      additionalProperties: false
+      required: ["state", "version", "products"]
+      properties:
+        state: {"type": "string", "enum": ["fresh", "setup", "installed"]}
+        version: {"type": "string"}
+        products: {"type": "array", "description": "The products that are on.", "items": {"type": "string", "enum": ["heimdall", "odin", "huginn", "saga", "muninn", "yggdrasil", "draupnir"]}}
+        steps: {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/Step"}}
+        required_missing: {"type": "array", "items": {"type": "string"}}
+        upgrade:
+          type: "object"
+          description: "For a member, while an upgrade runs."
+          additionalProperties: false
+          required: ["to", "step", "services", "finishing"]
+          properties:
+            to: {"type": "string"}
+            step: {"type": "string", "enum": ["roll", "finish"]}
+            services: {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["product", "service", "copies", "on_new"], "properties": {"product": {"type": "string"}, "service": {"type": "string"}, "copies": {"type": "integer"}, "on_new": {"type": "integer"}}}}
+            finishing: {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["product", "state", "done", "total"], "properties": {"product": {"type": "string"}, "state": {"type": "string", "enum": ["waiting", "running", "failed", "done"]}, "done": {"type": "integer"}, "total": {"type": "integer"}}}}
+    ResourceFields:
+      type: "object"
+      description: "The fields of the resource by their names. A boot resource takes none."
+      additionalProperties: true
+    ResourceTest:
+      type: "object"
+      additionalProperties: false
+      required: ["ok", "notes"]
+      properties:
+        ok: {"type": "boolean"}
+        notes: {"type": "object", "additionalProperties": true}
+    LastTest:
+      type: "object"
+      additionalProperties: false
+      required: ["at", "ok"]
+      properties:
+        at: {"type": "string"}
+        ok: {"type": "boolean"}
+        cause:
+          type: "string"
+          enum: ["no_address", "refused", "wrong_credentials", "timeout", "not_allowed", "failed"]
+    Resource:
+      type: "object"
+      additionalProperties: false
+      required: ["name", "kind", "fields", "status", "last_test"]
+      properties:
+        name: {"type": "string"}
+        kind:
+          type: "string"
+          enum: ["boot", "setting"]
+        fields:
+          type: "object"
+          description: "A secret field is only {\"is_set\": true or false}."
+          additionalProperties: true
+        status:
+          type: "string"
+          enum: ["ok", "unset", "failing"]
+        last_test:
+          oneOf:
+            - {"$ref": "#/components/schemas/LastTest"}
+            - {"type": "null"}
+    ResourceList:
+      type: "object"
+      additionalProperties: false
+      required: ["resources"]
+      properties:
+        resources:
+          type: "array"
+          items: {"$ref": "#/components/schemas/Resource"}
+    Error:
+      type: "object"
+      additionalProperties: false
+      required: ["error"]
+      properties:
+        error:
+          type: "object"
+          additionalProperties: false
+          required: ["code", "message", "request_id"]
+          properties:
+            code: {"type": "string"}
+            message: {"type": "string"}
+            request_id: {"type": "string"}
+            details: {"type": "object", "additionalProperties": true}
+    Limits:
+      type: "object"
+      additionalProperties: false
+      required: ["min", "max", "allowed", "format", "max_items"]
+      properties:
+        min:
+          type: ["integer", "null"]
+        max:
+          type: ["integer", "null"]
+        allowed:
+          type: ["array", "null"]
+          items: {"type": "string"}
+        format:
+          type: ["string", "null"]
+        max_items:
+          type: ["integer", "null"]
+    Document:
+      type: "object"
+      additionalProperties: false
+      required: ["name", "label", "version", "empty", "media_type", "size", "updated_by", "updated_at"]
+      properties:
+        name: {"type": "string"}
+        label: {"type": "string"}
+        version: {"type": "integer"}
+        empty: {"type": "boolean"}
+        media_type: {"type": "string"}
+        size: {"type": "integer"}
+        updated_by:
+          type: ["string", "null"]
+        updated_at:
+          type: ["string", "null"]
+    Setting:
+      type: "object"
+      additionalProperties: false
+      required: ["name", "product", "type", "value", "default", "limits", "write_role", "locked", "is_set", "version", "updated_by", "updated_at"]
+      properties:
+        name: {"type": "string"}
+        product: {"type": "string"}
+        type:
+          type: "string"
+          enum: ["bool", "number", "text", "list", "map", "secret"]
+        value: {}
+        default: {}
+        limits: {"$ref": "#/components/schemas/Limits"}
+        write_role:
+          type: "string"
+          enum: ["admin", "owner"]
+        locked: {"type": "boolean"}
+        is_set: {"type": "boolean"}
+        version: {"type": "integer"}
+        updated_by:
+          type: ["string", "null"]
+        updated_at:
+          type: ["string", "null"]
+    SettingList:
+      type: "object"
+      additionalProperties: false
+      required: ["settings"]
+      properties:
+        settings:
+          type: "array"
+          items: {"$ref": "#/components/schemas/Setting"}
+    SettingWrite:
+      type: "object"
+      additionalProperties: false
+      required: ["value", "if_version"]
+      properties:
+        value: {}
+        if_version: {"type": "integer"}

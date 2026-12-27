@@ -1,0 +1,77 @@
+{
+  "builds": ["apps/console/vite.config.ts"],
+  "tools": {
+    "@isaacs/nonrecursive-glob-match": {
+      "licence": "BlueOak-1.0.0",
+      "reason": "Matches file names inside the linter. Runs on our machines only."
+    },
+    "argparse": {
+      "licence": "Python-2.0",
+      "reason": "Reads the arguments inside the generator of the API types. Its output holds none of it."
+    },
+    "axe-core": {
+      "licence": "MPL-2.0",
+      "reason": "Looks for accessibility faults in the tests."
+    },
+    "graceful-fs": {
+      "licence": "BlueOak-1.0.0",
+      "reason": "Reads files inside the build of the style sheet."
+    },
+    "lightningcss": {
+      "licence": "MPL-2.0",
+      "reason": "Turns the style sheets into the ones shipped. The result holds our rules, no file of it."
+    },
+    "lightningcss-android-arm64": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-darwin-arm64": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-darwin-x64": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-freebsd-x64": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-linux-arm-gnueabihf": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-linux-arm64-gnu": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-linux-arm64-musl": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-linux-x64-gnu": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-linux-x64-musl": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-win32-arm64-msvc": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lightningcss-win32-x64-msvc": {
+      "licence": "MPL-2.0",
+      "reason": "The program of lightningcss for one platform."
+    },
+    "lru-cache": {
+      "licence": "BlueOak-1.0.0",
+      "reason": "A cache inside the test environment."
+    },
+    "minimatch": {
+      "licence": "BlueOak-1.0.0",
+      "reason": "Matches file names inside the linter."
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "invite_member": {
+    "link": "https://odin.example.test/register?invite=Zm9vYmFyYmF6",
+    "role": "developer",
+    "brand_name": "Example",
+    "brand_logo_url": "",
+    "brand_logo_dark_url": "",
+    "brand_color": "#ff8a5c",
+    "brand_accent": "",
+    "brand_on_accent": "",
+    "base_url": "https://odin.example.test"
+  },
+  "alert": {
+    "alert_key": "huginn.ceiling.reached",
+    "severity": "critical",
+    "started_at": "2026-12-22 10:00 UTC",
+    "about": "subject kind tenant, window day",
+    "amount": "100%",
+    "limit": "-",
+    "link": "https://odin.example.test/console/alerts",
+    "brand_name": "Example",
+    "brand_logo_url": "",
+    "brand_logo_dark_url": "",
+    "brand_color": "#ff8a5c",
+    "brand_accent": "",
+    "brand_on_accent": "",
+    "base_url": "https://odin.example.test"
+  },
+  "test": {
+    "brand_name": "Example",
+    "brand_logo_url": "",
+    "brand_logo_dark_url": "",
+    "brand_color": "#ff8a5c",
+    "brand_accent": "",
+    "brand_on_accent": "",
+    "base_url": "https://odin.example.test"
+  }
+}

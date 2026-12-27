@@ -1,0 +1,596 @@
+/* Every value of the design system. No other file holds a colour, a size or a space. */
+@import 'tailwindcss';
+/* The toasts add this at run time in a style element, which the content security policy refuses. */
+@import 'sonner/dist/styles.css';
+@source './';
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/inter-greek-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/inter-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/schibsted-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-greek-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./fonts/jetbrains-mono-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --color-background: #f4f6f5;
+  --color-frame: #e9edeb;
+  --color-card: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-field: #ffffff;
+  --color-border: #dce2df;
+  --color-line-raised: #dce2df;
+  --color-line-control: #74827c;
+  --color-text: #111a18;
+  --color-text-muted: #46544f;
+  --color-text-3: #56645f;
+  --color-link: #1c6656;
+  --color-chosen: #d7dfdb;
+  --color-chosen-hover: #cbd5d0;
+  --color-data-1: #2f7565;
+  --color-data-2: #6ba392;
+  --color-data-3: #aecbc1;
+  --color-data-4: #7f8d87;
+  --color-primary: #ff8a5c;
+  --color-primary-hover: #f47a4a;
+  --color-primary-pressed: #ec6f3f;
+  --color-primary-text: #0c2029;
+  --color-primary-on-surface: #c4481a;
+  --color-focus: #1c6656;
+  --color-success: #1b7345;
+  --color-warning: #7a5a00;
+  --color-danger: #b0204a;
+  --color-info: #17617c;
+  --color-success-subtle: #e4eee9;
+  --color-warning-subtle: #efebe0;
+  --color-danger-subtle: #f6e4e9;
+  --color-info-subtle: #e3ecef;
+  --color-quiet: rgba(72, 105, 89, 0.06);
+  --color-quiet-hover: rgba(72, 105, 89, 0.1);
+  --color-quiet-pressed: rgba(72, 105, 89, 0.18);
+  --color-well: rgba(72, 105, 89, 0.06);
+  --color-scrim: rgba(17, 26, 24, 0.4);
+  --color-kind-sea: #dce9f2;
+  --color-kind-sea-word: #26587a;
+  --color-kind-violet: #e8e1f3;
+  --color-kind-violet-word: #5e4390;
+  --color-kind-green: #ddede5;
+  --color-kind-green-word: #24644c;
+  --color-kind-sand: #f1e8d6;
+  --color-kind-sand-word: #6e5219;
+  --color-kind-rose: #f4e1e7;
+  --color-kind-rose-word: #87405c;
+  --color-kind-slate: #e4e8ea;
+  --color-kind-slate-word: #47565d;
+  --color-logo-line: #0c2029;
+  /* What is shown in one theme only, such as a picture. */
+  --only-light: block;
+  --only-dark: none;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #121817;
+  --color-frame: #0d1211;
+  --color-card: #1a2220;
+  --color-surface-raised: #242f2c;
+  --color-field: #0f1514;
+  --color-border: #2b3633;
+  --color-line-raised: #36433f;
+  --color-line-control: #74867f;
+  --color-text: #ecf1ef;
+  --color-text-muted: #abb9b4;
+  --color-text-3: #93a39d;
+  --color-link: #83cdb9;
+  --color-chosen: #2c3a35;
+  --color-chosen-hover: #354540;
+  --color-data-1: #6dbba5;
+  --color-data-2: #468775;
+  --color-data-3: #315e52;
+  --color-data-4: #84958e;
+  --color-primary: #f5885d;
+  --color-primary-hover: #f79b74;
+  --color-primary-pressed: #ec7a4c;
+  --color-primary-text: #0c2029;
+  --color-primary-on-surface: #f5885d;
+  --color-focus: #83cdb9;
+  --color-success: #7ccfa0;
+  --color-warning: #e3c063;
+  --color-danger: #f48fa1;
+  --color-info: #8cc8e0;
+  --color-success-subtle: #26372f;
+  --color-warning-subtle: #323528;
+  --color-danger-subtle: #342f2f;
+  --color-info-subtle: #283637;
+  --color-quiet: rgba(120, 170, 150, 0.05);
+  --color-quiet-hover: rgba(120, 170, 150, 0.07);
+  --color-quiet-pressed: rgba(120, 170, 150, 0.12);
+  --color-well: #121817;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-kind-sea: #1b3344;
+  --color-kind-sea-word: #a3c9e4;
+  --color-kind-violet: #2e2644;
+  --color-kind-violet-word: #c5b2e8;
+  --color-kind-green: #1a372d;
+  --color-kind-green-word: #9ad2b8;
+  --color-kind-sand: #382f1d;
+  --color-kind-sand-word: #dcc38e;
+  --color-kind-rose: #3d252f;
+  --color-kind-rose-word: #e3aec0;
+  --color-kind-slate: #293237;
+  --color-kind-slate-word: #b4c1c7;
+  --color-logo-line: #ffffff;
+  --only-light: none;
+  --only-dark: block;
+}
+
+:root {
+  --color-ink: #0c2029;
+  --color-logo-beak: #ff8a5c;
+  --space-half: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  /* By what they are for. The display font, bold: dialog, name, page and number. */
+  --text-small: 12px;
+  --text-small--line-height: 17px;
+  --text-code: 12px;
+  --text-code--line-height: 19px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  /* What is typed: a phone enlarges the page for a field with less than 16. */
+  --text-field: 14px;
+  --text-field--line-height: 20px;
+  --text-lead: 15px;
+  --text-lead--line-height: 22px;
+  --text-dialog: 20px;
+  --text-dialog--line-height: 25px;
+  --text-name: 21px;
+  --text-name--line-height: 28px;
+  --text-page: 27px;
+  --text-page--line-height: 32px;
+  --text-number: 32px;
+  --text-number--line-height: 36px;
+  --font-sans: Inter, -apple-system, system-ui, sans-serif;
+  --font-display: 'Schibsted Grotesk', Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  /* A box to tick is so small that 6 would make it a circle, which is a choice of one. */
+  --radius-tick: 4px;
+  --radius-badge: 6px;
+  --radius-row: 10px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
+  --radius-full: 999px;
+  /* A bar of a chart: round at the top. */
+  --shape-bar: inset(0 round 3px 3px 0 0);
+  /* Round for one line of tabs, and still a shape when they take two. */
+  --radius-tabs: 24px;
+  /* Only what floats has a shadow. */
+  --shadow-menu: 0 14px 40px rgba(4, 12, 16, 0.32);
+  --shadow-dialog: 0 24px 60px rgba(4, 12, 16, 0.4);
+  /* The pointer, what opens, what moves. It starts fast and ends slowly. */
+  --motion-fast: 120ms;
+  --motion-normal: 200ms;
+  --motion-move: 300ms;
+  --motion-ease: ease-out;
+  --motion-spin: spin 1s linear infinite;
+  /* What opens comes in, a dialog also moves up. What waits is shown after 400 ms, not for a blink. */
+  --motion-appear: appear var(--motion-normal) var(--motion-ease);
+  --motion-rise: rise var(--motion-normal) var(--motion-ease);
+  --motion-wait: appear var(--motion-normal) var(--motion-ease) 400ms both;
+  --width-sidebar: 220px;
+  --width-rail: 48px;
+  --width-page: 1160px;
+  /* The portal: one column of this width, under a bar that is a little wider. */
+  --width-column: 760px;
+  --width-portal: 1040px;
+  /* A line of reading text. */
+  --width-read: 560px;
+  /* A field is as wide as what usually goes into it. */
+  --width-field: 320px;
+  --width-panel: 360px;
+  --columns-effect: minmax(0, 1fr) var(--width-panel);
+  /* A field of search at its least, in a row of filters. */
+  --width-search: 160px;
+  --width-popover: 320px;
+  /* A cell of a table: a longer value wraps there. */
+  --width-cell: 256px;
+  /* The icon of a place. */
+  --size-icon: 18px;
+  /* The states of a list of notices, so that their sentences begin at one place. */
+  --width-state: 128px;
+  /* Eleven rows and the head, so that a table ends on a whole row. */
+  --height-table: calc(12 * var(--table-row-height) + 2px);
+  --width-toast: 360px;
+  /* The track of a switch, and how far its knob goes. */
+  --width-switch: 34px;
+  --width-switch-way: 14px;
+  --width-drawer: 400px;
+  --width-dialog: 480px;
+  --width-main: 480px;
+  --height-list: 240px;
+  /* The height of the bar of places at the bottom of a phone. */
+  --space-bottom-bar: 56px;
+  --height-editor: 480px;
+  /* A panel that stays beside a long part, within the window. */
+  --height-beside: calc(100dvh - 2 * var(--space-4));
+  /* The steps of a trace: sixteen whole rows. */
+  --height-steps: calc(16 * var(--table-row-height));
+  /* Between the rows of a table: they are cards on a narrow screen. */
+  --table-row-gap: 0px;
+  /* 1 where the sidebar is a rail of icons, for a script. */
+  --rail: 0;
+  /* 1 where a side panel is closed behind its button, for a script. */
+  --panel: 0;
+  /* 1 on a phone, for a script. */
+  --phone: 0;
+  /* What stands behind a part: a card and a dialog set their own. */
+  --ground: var(--color-background);
+}
+
+@media (min-width: 47.5rem) and (width < 56.25rem) {
+  :root {
+    --rail: 1;
+  }
+}
+
+@media (min-width: 47.5rem) and (width < 73.75rem) {
+  :root {
+    --panel: 1;
+  }
+}
+
+@media (width < 47.5rem) {
+  :root {
+    --phone: 1;
+    --table-row-gap: 8px;
+    --text-field: 16px;
+    --text-field--line-height: 22px;
+  }
+}
+
+/* More contrast asked for: every line is as strong as the outline of a field. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme='light'],
+  [data-theme='dark'] {
+    --color-border: var(--color-line-control);
+    --color-line-raised: var(--color-line-control);
+  }
+}
+
+:root,
+[data-density='comfortable'] {
+  --control-height: 44px;
+  --tab-height: 36px;
+  --table-row-height: 52px;
+}
+
+[data-density='compact'] {
+  --control-height: 32px;
+  --tab-height: 26px;
+  --table-row-height: 40px;
+}
+
+/* A finger needs more than a pointer, in either density. */
+@media (pointer: coarse), (max-width: 47.5rem) {
+  :root,
+  [data-density='compact'] {
+    --control-height: 44px;
+    --tab-height: 44px;
+    --table-row-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+    --motion-move: 0ms;
+    --motion-spin: none;
+    --motion-appear: none;
+    --motion-rise: none;
+    --motion-wait: none;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A field that takes the focus is not left under the bar "Not saved". */
+:root:has([data-unsaved]) {
+  scroll-padding-block-end: calc(
+    var(--space-unsaved, var(--space-bottom-bar)) + var(--space-bottom-bar) + 1rem
+  );
+}
+
+/* On a phone the bar of places lies over the end of the window: what takes the focus is not left under it. */
+@media (width < 47.5rem) {
+  :root:not(:has([data-unsaved])) {
+    scroll-padding-block-end: calc(var(--space-bottom-bar) + 1rem);
+  }
+}
+
+/* Tailwind knows these names and no others. */
+@theme reference inline {
+  --*: initial;
+  /* From here a sidebar, as a rail of icons; below it one column and the bar at the bottom. */
+  --breakpoint-md: 47.5rem;
+  /* From here the sidebar has its words. */
+  --breakpoint-lg: 56.25rem;
+  /* From here a panel stands beside its form and no longer under it. */
+  --breakpoint-wide: 73.75rem;
+  --color-primary: var(--color-primary);
+  --color-primary-text: var(--color-primary-text);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-pressed: var(--color-primary-pressed);
+  --color-primary-on-surface: var(--color-primary-on-surface);
+  --color-background: var(--color-background);
+  --color-frame: var(--color-frame);
+  --color-card: var(--color-card);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-field: var(--color-field);
+  --color-border: var(--color-border);
+  --color-line-raised: var(--color-line-raised);
+  --color-line-control: var(--color-line-control);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-3: var(--color-text-3);
+  --color-link: var(--color-link);
+  --color-focus: var(--color-focus);
+  --color-quiet: var(--color-quiet);
+  --color-quiet-hover: var(--color-quiet-hover);
+  --color-quiet-pressed: var(--color-quiet-pressed);
+  --color-chosen: var(--color-chosen);
+  --color-chosen-hover: var(--color-chosen-hover);
+  --color-data-1: var(--color-data-1);
+  --color-data-2: var(--color-data-2);
+  --color-data-3: var(--color-data-3);
+  --color-data-4: var(--color-data-4);
+  --color-kind-sea: var(--color-kind-sea);
+  --color-kind-sea-word: var(--color-kind-sea-word);
+  --color-kind-violet: var(--color-kind-violet);
+  --color-kind-violet-word: var(--color-kind-violet-word);
+  --color-kind-green: var(--color-kind-green);
+  --color-kind-green-word: var(--color-kind-green-word);
+  --color-kind-sand: var(--color-kind-sand);
+  --color-kind-sand-word: var(--color-kind-sand-word);
+  --color-kind-rose: var(--color-kind-rose);
+  --color-kind-rose-word: var(--color-kind-rose-word);
+  --color-kind-slate: var(--color-kind-slate);
+  --color-kind-slate-word: var(--color-kind-slate-word);
+  --color-well: var(--color-well);
+  --color-scrim: var(--color-scrim);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --color-info: var(--color-info);
+  --color-success-subtle: var(--color-success-subtle);
+  --color-warning-subtle: var(--color-warning-subtle);
+  --color-danger-subtle: var(--color-danger-subtle);
+  --color-info-subtle: var(--color-info-subtle);
+  --color-logo-line: var(--color-logo-line);
+  --color-ink: var(--color-ink);
+  --color-logo-beak: var(--color-logo-beak);
+  --spacing-0: 0px;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+  --spacing-control: var(--control-height);
+  --spacing-row: var(--table-row-height);
+  --text-small: var(--text-small);
+  --text-small--line-height: var(--text-small--line-height);
+  --text-code: var(--text-code);
+  --text-code--line-height: var(--text-code--line-height);
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--text-body--line-height);
+  --text-field: var(--text-field);
+  --text-field--line-height: var(--text-field--line-height);
+  --text-lead: var(--text-lead);
+  --text-lead--line-height: var(--text-lead--line-height);
+  --text-dialog: var(--text-dialog);
+  --text-dialog--line-height: var(--text-dialog--line-height);
+  --text-name: var(--text-name);
+  --text-name--line-height: var(--text-name--line-height);
+  --text-page: var(--text-page);
+  --text-page--line-height: var(--text-page--line-height);
+  --text-number: var(--text-number);
+  --text-number--line-height: var(--text-number--line-height);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+  --font-weight-regular: var(--font-weight-regular);
+  --font-weight-medium: var(--font-weight-medium);
+  --font-weight-semibold: var(--font-weight-semibold);
+  --font-weight-bold: var(--font-weight-bold);
+  --radius-tick: var(--radius-tick);
+  --radius-badge: var(--radius-badge);
+  --radius-row: var(--radius-row);
+  --radius-card: var(--radius-card);
+  --radius-dialog: var(--radius-dialog);
+  --radius-full: var(--radius-full);
+  --shadow-menu: var(--shadow-menu);
+  --shadow-dialog: var(--shadow-dialog);
+  --ease-out: var(--motion-ease);
+  --animate-spin: var(--motion-spin);
+  --animate-appear: var(--motion-appear);
+  --animate-rise: var(--motion-rise);
+  --animate-wait: var(--motion-wait);
+  --transition-duration-fast: var(--motion-fast);
+  --transition-duration-normal: var(--motion-normal);
+  --transition-duration-move: var(--motion-move);
+  --default-font-family: var(--font-sans);
+  --default-mono-font-family: var(--font-mono);
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: var(--motion-ease);
+}
+
+@layer base {
+  /* On a raised surface a line has to be a step lighter in dark, or it cannot be seen. */
+  .bg-surface-raised {
+    --color-border: var(--color-line-raised);
+    --line-button: var(--color-line-control);
+  }
+
+  /* The browser's own colour is light in both themes, and light words on it cannot be read. */
+  ::selection {
+    background-color: var(--color-chosen-hover);
+    color: var(--color-text);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text);
+  }
+
+  /* The console reads at 14, the portal keeps the size of the browser. */
+  [data-density='compact'] body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  /* On a wide screen of the console a button is as wide as its words and a field as its content. */
+  @media (min-width: 48rem) {
+    [data-density='compact'] [data-ui='button'] {
+      width: fit-content;
+    }
+
+    [data-density='compact'] [data-ui='field'] {
+      max-width: var(--width-field);
+    }
+
+    [data-density='compact'] [data-ui='field']:has(textarea, .cm-editor),
+    [data-density='compact'] [role='dialog'] [data-ui='field'] {
+      max-width: var(--width-read);
+    }
+  }
+}
+
+/* Radix and cmdk dialogs and selects lock the page's scroll with a style element made at run time,
+   which the content security policy refuses. These are the parts of it that show. The gutter keeps
+   the page from moving when the scrollbar goes. */
+html {
+  scrollbar-gutter: stable;
+}
+
+body[data-scroll-locked] {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

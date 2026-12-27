@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Sie sind zur Konsole von {{brand_name}} eingeladen</title>
+<style>
+:root { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  .bg { background-color: [[dark.background]] !important; }
+  .card { background-color: [[dark.card]] !important; border-color: [[dark.border]] !important; }
+  .t { color: [[dark.text]] !important; }
+  .m { color: [[dark.text-muted]] !important; }
+  .l { color: [[dark.link]] !important; }
+  .a { background-color: [[dark.primary]] !important; background-color: {{brand_accent}} !important; }
+  .o { color: [[dark.primary-text]] !important; color: {{brand_on_accent}} !important; }
+  .on-light { display: none !important; }
+  .on-dark { display: block !important; }
+}
+</style>
+</head>
+<body class="bg" style="overflow-wrap:anywhere;margin:0;padding:0;background-color:[[light.background]]">
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:[[light.background]]">
+<tr><td align="center" style="padding:32px 8px">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:[[light.card]];border:1px solid [[light.border]];border-radius:16px;border-collapse:separate">
+<tr><td align="left" style="padding:32px 24px">
+<img class="on-light" src="{{brand_logo_url}}" alt="" style="display:block;max-width:180px;max-height:48px;border:0;margin:0 0 8px">
+<img class="on-dark" src="{{brand_logo_dark_url}}" alt="" style="display:none;max-width:180px;max-height:48px;border:0;margin:0 0 8px;mso-hide:all">
+<p class="m" style="margin:0 0 24px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:[[light.text-muted]];overflow-wrap:anywhere">{{brand_name}}</p>
+<h1 class="t" style="margin:0 0 16px;font-family:'Schibsted Grotesk',Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:27px;font-weight:bold;line-height:32px;color:[[light.text]];overflow-wrap:anywhere">Sie sind zur Konsole eingeladen</h1>
+<p class="t" style="margin:0 0 16px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere">Sie sind eingeladen, {{brand_name}} mit zu verwalten.</p>
+<p class="t" style="margin:0 0 8px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:[[light.text]];overflow-wrap:anywhere"><span class="m" style="color:[[light.text-muted]]">Ihre Rolle:</span> {{role}}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">
+<tr><td class="a" style="border-radius:999px;background-color:[[light.primary]];background-color:{{brand_accent}}">
+<a class="o" href="{{link}}" style="display:block;padding:12px 24px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:bold;line-height:20px;color:[[light.primary-text]];color:{{brand_on_accent}};text-decoration:none">Einladung annehmen</a>
+</td></tr>
+</table>
+<p class="m" style="margin:0 0 4px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:[[light.text-muted]];overflow-wrap:anywhere">Oder öffnen Sie diese Adresse:</p>
+<p style="margin:0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;word-break:break-all"><a class="l" href="{{link}}" style="color:[[light.link]];text-decoration:underline">{{link}}</a></p>
+<p class="m" style="margin:32px 0 0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:[[light.text-muted]];overflow-wrap:anywhere">Wenn Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht.</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

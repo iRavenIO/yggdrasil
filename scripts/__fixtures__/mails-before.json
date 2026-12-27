@@ -1,0 +1,74 @@
+{
+  "en/invite_member": {
+    "title": "You are invited to the console of {{brand_name}}",
+    "shown": "{{brand_name}} You are invited to the console You are invited to help run {{brand_name}}. Your role: {{role}} Accept the invitation Or open this address: {{link}} If you did not expect this invitation, ignore this message.",
+    "links": [
+      ["{{link}}", "Accept the invitation"],
+      ["{{link}}", "{{link}}"]
+    ],
+    "text": "Subject: You are invited to the console of {{brand_name}}\n\nYou are invited to the console\n\nYou are invited to help run {{brand_name}}.\n\nYour role: {{role}}\n\nAccept the invitation:\n{{link}}\n\nIf you did not expect this invitation, ignore this message.\n\n{{brand_name}}\n"
+  },
+  "en/alert": {
+    "title": "{{brand_name}}: an alert needs your attention",
+    "shown": "{{brand_name}} ⚠︎ {{severity}} An alert needs your attention {{brand_name}} raised an alert. {{alert_key}} Began: {{started_at}} About: {{about}} Amount: {{amount}} Limit: {{limit}} See the alerts Or open this address: {{link}} You get this message because of your role.",
+    "links": [
+      ["{{link}}", "See the alerts"],
+      ["{{link}}", "{{link}}"]
+    ],
+    "text": "Subject: {{brand_name}}: an alert needs your attention\n\nAn alert needs your attention\n\n{{brand_name}} raised an alert.\n\n{{alert_key}}\n\nSeverity: {{severity}}\nBegan: {{started_at}}\nAbout: {{about}}\nAmount: {{amount}}\nLimit: {{limit}}\n\nSee the alerts:\n{{link}}\n\nYou get this message because of your role.\n\n{{brand_name}}\n"
+  },
+  "en/test": {
+    "title": "{{brand_name}}: this is a test message",
+    "shown": "{{brand_name}} Mail works {{brand_name}} sent this message to test its mail settings. You can ignore this message.",
+    "links": [],
+    "text": "Subject: {{brand_name}}: this is a test message\n\nMail works\n\n{{brand_name}} sent this message to test its mail settings.\n\nYou can ignore this message.\n\n{{brand_name}}\n"
+  },
+  "nl/invite_member": {
+    "title": "U bent uitgenodigd voor de console van {{brand_name}}",
+    "shown": "{{brand_name}} U bent uitgenodigd voor de console U bent uitgenodigd om {{brand_name}} mee te beheren. Uw rol: {{role}} Uitnodiging accepteren Of open dit adres: {{link}} Verwachtte u deze uitnodiging niet, negeer dan dit bericht.",
+    "links": [
+      ["{{link}}", "Uitnodiging accepteren"],
+      ["{{link}}", "{{link}}"]
+    ],
+    "text": "Subject: U bent uitgenodigd voor de console van {{brand_name}}\n\nU bent uitgenodigd voor de console\n\nU bent uitgenodigd om {{brand_name}} mee te beheren.\n\nUw rol: {{role}}\n\nUitnodiging accepteren:\n{{link}}\n\nVerwachtte u deze uitnodiging niet, negeer dan dit bericht.\n\n{{brand_name}}\n"
+  },
+  "nl/alert": {
+    "title": "{{brand_name}}: een melding vraagt uw aandacht",
+    "shown": "{{brand_name}} ⚠︎ {{severity}} Een melding vraagt uw aandacht {{brand_name}} heeft een melding gegeven. {{alert_key}} Begonnen: {{started_at}} Betreft: {{about}} Bedrag: {{amount}} Grens: {{limit}} Meldingen bekijken Of open dit adres: {{link}} U krijgt dit bericht vanwege uw rol.",
+    "links": [
+      ["{{link}}", "Meldingen bekijken"],
+      ["{{link}}", "{{link}}"]
+    ],
+    "text": "Subject: {{brand_name}}: een melding vraagt uw aandacht\n\nEen melding vraagt uw aandacht\n\n{{brand_name}} heeft een melding gegeven.\n\n{{alert_key}}\n\nErnst: {{severity}}\nBegonnen: {{started_at}}\nBetreft: {{about}}\nBedrag: {{amount}}\nGrens: {{limit}}\n\nMeldingen bekijken:\n{{link}}\n\nU krijgt dit bericht vanwege uw rol.\n\n{{brand_name}}\n"
+  },
+  "nl/test": {
+    "title": "{{brand_name}}: dit is een testbericht",
+    "shown": "{{brand_name}} De mail werkt {{brand_name}} heeft dit bericht gestuurd om de mailinstellingen te testen. U kunt dit bericht negeren.",
+    "links": [],
+    "text": "Subject: {{brand_name}}: dit is een testbericht\n\nDe mail werkt\n\n{{brand_name}} heeft dit bericht gestuurd om de mailinstellingen te testen.\n\nU kunt dit bericht negeren.\n\n{{brand_name}}\n"
+  },
+  "de/invite_member": {
+    "title": "Sie sind zur Konsole von {{brand_name}} eingeladen",
+    "shown": "{{brand_name}} Sie sind zur Konsole eingeladen Sie sind eingeladen, {{brand_name}} mit zu verwalten. Ihre Rolle: {{role}} Einladung annehmen Oder öffnen Sie diese Adresse: {{link}} Wenn Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht.",
+    "links": [
+      ["{{link}}", "Einladung annehmen"],
+      ["{{link}}", "{{link}}"]
+    ],
+    "text": "Subject: Sie sind zur Konsole von {{brand_name}} eingeladen\n\nSie sind zur Konsole eingeladen\n\nSie sind eingeladen, {{brand_name}} mit zu verwalten.\n\nIhre Rolle: {{role}}\n\nEinladung annehmen:\n{{link}}\n\nWenn Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht.\n\n{{brand_name}}\n"
+  },
+  "de/alert": {
+    "title": "{{brand_name}}: eine Warnung braucht Ihre Aufmerksamkeit",
+    "shown": "{{brand_name}} ⚠︎ {{severity}} Eine Warnung braucht Ihre Aufmerksamkeit {{brand_name}} hat eine Warnung ausgelöst. {{alert_key}} Beginn: {{started_at}} Betrifft: {{about}} Betrag: {{amount}} Grenze: {{limit}} Warnungen ansehen Oder öffnen Sie diese Adresse: {{link}} Sie erhalten diese Nachricht wegen Ihrer Rolle.",
+    "links": [
+      ["{{link}}", "Warnungen ansehen"],
+      ["{{link}}", "{{link}}"]
+    ],
+    "text": "Subject: {{brand_name}}: eine Warnung braucht Ihre Aufmerksamkeit\n\nEine Warnung braucht Ihre Aufmerksamkeit\n\n{{brand_name}} hat eine Warnung ausgelöst.\n\n{{alert_key}}\n\nSchweregrad: {{severity}}\nBeginn: {{started_at}}\nBetrifft: {{about}}\nBetrag: {{amount}}\nGrenze: {{limit}}\n\nWarnungen ansehen:\n{{link}}\n\nSie erhalten diese Nachricht wegen Ihrer Rolle.\n\n{{brand_name}}\n"
+  },
+  "de/test": {
+    "title": "{{brand_name}}: dies ist eine Testnachricht",
+    "shown": "{{brand_name}} Die E-Mail funktioniert {{brand_name}} hat diese Nachricht gesendet, um die E-Mail-Einstellungen zu prüfen. Sie können diese Nachricht ignorieren.",
+    "links": [],
+    "text": "Subject: {{brand_name}}: dies ist eine Testnachricht\n\nDie E-Mail funktioniert\n\n{{brand_name}} hat diese Nachricht gesendet, um die E-Mail-Einstellungen zu prüfen.\n\nSie können diese Nachricht ignorieren.\n\n{{brand_name}}\n"
+  }
+}

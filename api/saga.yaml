@@ -1,0 +1,2479 @@
+openapi: 3.1.0
+info:
+  title: Saga
+  version: "0.0.0"
+  description: While Huginn is not part of the installation, the routes of judges and experiments answer 404.
+  license:
+    name: Apache-2.0
+paths:
+  /saga/v1/traces:
+    get:
+      summary: Traces, newest first (saga.traces.read).
+      description: "The last 24 hours when no range is named. Also tag.<name>=<value> and score.<name>.above= or .below=."
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: user, in: query, required: false, schema: { type: string } }
+        - { name: session, in: query, required: false, schema: { type: string } }
+        - { name: name, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: model, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: provider, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [ok, error, refused, failed] } }
+        - { name: code, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: kind, in: query, required: false, schema: { type: string } }
+        - { name: min_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: min_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TraceList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/overview:
+    get:
+      summary: The calls of a time range by minute, hour or day, in total and by name, model and user (saga.traces.read).
+      description: "The last 24 hours when no range is named. Steps are of UTC, at most 200 of them: without step the finest that fits."
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: step, in: query, required: false, schema: { type: string, enum: [minute, hour, day] } }
+      responses:
+        "200":
+          description: the overview; a step without calls has zeros and null percentiles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Overview" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/live:
+    get:
+      summary: The facts of spans as they are written, as server-sent events (saga.traces.read).
+      description: "Event span holds the facts of one span, never content. At most 50 a second; event skipped holds {\"count\"}, the number left out. A comment line every 15 seconds. The stream ends when the credential may no longer read. q and score are refused. Also tag.<name>=<value>. 429 rate_limited over 5 streams of a caller or 200 of one copy."
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: user, in: query, required: false, schema: { type: string } }
+        - { name: session, in: query, required: false, schema: { type: string } }
+        - { name: name, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: model, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: provider, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [ok, error, refused, failed] } }
+        - { name: code, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: kind, in: query, required: false, schema: { type: string } }
+        - { name: min_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: min_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: the stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/sessions:
+    get:
+      summary: Sessions, the last used first (saga.traces.read).
+      description: "The last 24 hours when no range is named. Also tag.<name>=<value> and score.<name>.above= or .below=."
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: user, in: query, required: false, schema: { type: string } }
+        - { name: session, in: query, required: false, schema: { type: string } }
+        - { name: name, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: model, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: provider, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [ok, error, refused, failed] } }
+        - { name: code, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: kind, in: query, required: false, schema: { type: string } }
+        - { name: min_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: min_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/users:
+    get:
+      summary: Users, the last seen first (saga.traces.read).
+      description: "The last 24 hours when no range is named. Also tag.<name>=<value> and score.<name>.above= or .below=."
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: user, in: query, required: false, schema: { type: string } }
+        - { name: session, in: query, required: false, schema: { type: string } }
+        - { name: name, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: model, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: provider, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [ok, error, refused, failed] } }
+        - { name: code, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: kind, in: query, required: false, schema: { type: string } }
+        - { name: min_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: min_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/trace-counts:
+    get:
+      summary: The traces of a filter counted for the ready views (saga.traces.read)
+      description: "In one statement: all, failed (status=failed), refused (status=refused) and slow (ms of 10000 or more). The status of the filter is not looked at."
+      parameters:
+        - { name: from, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date-time } }
+        - { name: user, in: query, required: false, schema: { type: string } }
+        - { name: session, in: query, required: false, schema: { type: string } }
+        - { name: name, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: model, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: provider, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [ok, error, refused, failed] } }
+        - { name: code, in: query, required: false, schema: { type: array, items: { type: string } } }
+        - { name: kind, in: query, required: false, schema: { type: string } }
+        - { name: min_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_credits, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: min_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: max_ms, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TraceCounts" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/search:
+    post:
+      summary: The traces that have a span holding every word (saga.content.read)
+      description: "Needs saga.traces.read too, since the answer lists traces. The words of q are content, so they come in the body and are written down nowhere. Every search is recorded with who searched and the names of the filters. The range is the last 24 hours when from is missing. 409 content_not_kept when no content is kept; A word is letters, marks and digits of any script; every sign ends it, and upper and lower case are the same. Not found, without a note in the answer: a part of a run without spaces (Chinese, Japanese, Thai), a word that a streamed answer splits over its pieces, and one that stands behind an escape in JSON. 429 rate_limited for more than 60 searches a minute, or 2 at once, of one caller, or when too many callers search at once; 503 queue_unavailable when the search cannot be recorded, and then nothing is read."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [q]
+              additionalProperties: false
+              properties:
+                q: { type: string, maxLength: 1000, description: "at most 10 words" }
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time }
+                user: { type: string }
+                session: { type: string }
+                name: { type: array, items: { type: string } }
+                model: { type: array, items: { type: string } }
+                provider: { type: array, items: { type: string } }
+                status: { type: string, enum: [ok, error, refused, failed] }
+                code: { type: array, items: { type: string } }
+                kind: { type: string }
+                tags: { type: object, additionalProperties: { type: string } }
+                min_credits: { type: integer, minimum: 0 }
+                max_credits: { type: integer, minimum: 0 }
+                min_ms: { type: integer, minimum: 0 }
+                max_ms: { type: integer, minimum: 0 }
+                score: { $ref: "#/components/schemas/ScoreFilter" }
+                cursor: { type: string, description: "next_cursor of the page before; good for an hour, for the same caller and the same search" }
+                limit: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FoundList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/traces/{id}:
+    get:
+      summary: One trace with its spans; content and score comments need saga.content.read (saga.traces.read)
+      description: "Input and output together hold at most 32 MiB; a span that did not fit has content_left_out. With span, the trace has that one span."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: span, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tree" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/traces/{id}/share:
+    post:
+      summary: A link that shows this trace to anybody who has it (saga.share, and saga.traces.read)
+      description: >-
+        The address is given once and cannot be read again. It ends after hours, and it shows the content only when its
+        maker holds saga.content.read. It shows the trace as it is now: what arrives later is not in it. A caller has at
+        most 100 links that work; one more is refused with invalid_request and the field shares.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewShare" }
+      responses:
+        "201":
+          description: the link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MadeShare" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Ends every link to this trace at once, whoever made it (saga.share)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: no link to the trace works }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/shares:
+    get:
+      summary: Who shared which trace, the newest first, without the addresses (saga.share)
+      description: Links that ended are listed until 30 days after their time.
+      parameters:
+        - { name: trace, in: query, required: false, schema: { type: string } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShareList" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/shared/{token}:
+    get:
+      summary: The trace of a link, for anybody who has the link
+      description: >-
+        No credential is needed, and no parameter is read. An unknown link, one that ended and one whose trace is gone are
+        the same 404 trace_not_found. 60 requests a minute for one address, together with the files of the link.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the trace without the ids of users, groups, keys, clients, sessions and the installation
+          headers: &sharedHeaders
+            X-Content-Type-Options: { schema: { type: string, const: nosniff } }
+            Content-Security-Policy: { schema: { type: string, const: "sandbox; default-src 'none'" } }
+            Cache-Control: { schema: { type: string, const: "private, no-store" } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+            X-Robots-Tag: { schema: { type: string, const: "noindex, nofollow, noarchive" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedTrace" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/shared/{token}/media/{sha256}:
+    get:
+      summary: The bytes of a file that the trace of a link names
+      description: Honours one Range. Every file that the link does not show is the same 404 trace_not_found.
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: sha256, in: path, required: true, schema: { type: string } }
+        - { name: Range, in: header, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: the whole file, as its stored type
+          headers: *sharedHeaders
+          content: &sharedContent
+            image/png: {}
+            image/jpeg: {}
+            image/gif: {}
+            image/webp: {}
+            audio/mpeg: {}
+            audio/wav: {}
+            audio/ogg: {}
+            audio/mp4: {}
+            video/mp4: {}
+            video/webm: {}
+            application/pdf: {}
+        "206":
+          description: the range, with Content-Range
+          headers: *sharedHeaders
+          content: *sharedContent
+        "416":
+          description: no part of the file answers the range; Content-Range gives the size
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/sessions/{id}:
+    get:
+      summary: One session and its traces in order of time (saga.traces.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionPage" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/users/{id}:
+    get:
+      summary: One user (saga.traces.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/views:
+    get:
+      summary: The caller's own views and the shared ones (saga.traces.read)
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: a page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ViewList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new view of the caller, of at most 100 (saga.traces.read)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewView" }
+      responses:
+        "201":
+          description: the view
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/View" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/views/{id}:
+    get:
+      summary: One view the caller may see (saga.traces.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the view
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/View" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes the caller's own view (saga.traces.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: removed }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/spans:
+    post:
+      summary: Takes 1 to 100 spans of a program, at most 4 MB (key scope saga.ingest, or a signed-in user for their own traces)
+      description: >-
+        The batch is checked whole before any of it is taken. Whose the spans are comes from the caller. A trace belongs
+        to the user of its first span. A user's span in the trace of another, or with the id of a span that another
+        wrote, is dropped, and the answer does not say so. A request names at most 100 files. 429 rate_limited over
+        120 requests or 32 MiB of records a minute, or when all keys together sent 240 MiB or all callers 320 MiB; 503 queue_unavailable while the writer is behind. At the level facts, input, output and
+        media are dropped. A span sent again, with the same at, replaces the one before.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewSpans" }
+      responses:
+        "202":
+          description: the spans are on their way to the store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                additionalProperties: false
+                properties:
+                  accepted: { type: integer, minimum: 1, maximum: 100 }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/otlp/v1/traces:
+    post:
+      summary: Takes the spans of an OpenTelemetry library, OTLP over HTTP as protobuf or JSON (key scope saga.ingest, or a signed-in user for their own traces)
+      description: >-
+        The body is an ExportTraceServiceRequest of at most 4 MB, also after unpacking, with at most 512 spans, 512
+        resources, 512 scopes and 65536 attributes, list elements and events. It may be packed with gzip. A field that is
+        not known is skipped. Whose the spans are comes from the caller, never from an attribute. The rules of
+        /saga/v1/spans hold, and both routes share its bounds: 120 requests, 12000 spans and 32 MiB of records a minute
+        (429 rate_limited), and 503 queue_unavailable while the writer is behind. A span with a wrong id, time or length
+        is refused and counted in partialSuccess, whose errorMessage says how many broke which rule of which field; the
+        others are taken. An optional fact that does not fit is left out, and its span is taken. Tokens stay on the span
+        as reported and are in no total. The answer 202 does not mean stored: a span in
+        the trace of another user is dropped, and the answer does not say so. Only the attributes that are listed as
+        facts are kept in meta. Messages, arguments, queries and errors go to input and output, and at the level facts
+        nothing of them is kept. An error is answered in Odin's JSON form, also to a protobuf request.
+      requestBody:
+        required: true
+        content:
+          application/x-protobuf:
+            schema: { type: string, format: binary }
+          application/json:
+            schema:
+              type: object
+              properties:
+                resourceSpans: { type: array, maxItems: 512, items: { type: object } }
+      responses:
+        "202":
+          description: an ExportTraceServiceResponse, in the form of the request; empty when no span was refused
+          content:
+            application/x-protobuf:
+              schema: { type: string, format: binary }
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  partialSuccess:
+                    type: object
+                    required: [rejectedSpans, errorMessage]
+                    additionalProperties: false
+                    properties:
+                      rejectedSpans: { type: string, pattern: "^[0-9]+$" }
+                      errorMessage: { type: string }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/scores:
+    post:
+      summary: Takes 1 to 50 scores (key scope saga.ingest, or a signed-in user for their own traces)
+      description: >-
+        A key without a user, and a member who holds saga.scores.write, score any trace: all are written or none, and
+        the answer is 201. Every other user gets 202, which does not mean stored. A user's score on a trace that is not
+        theirs is dropped, and the answer does not say so. So is one that is sent before its trace is stored, which
+        takes a second or two after the call and longer while the writer is behind: it is lost and must be sent again.
+        The same caller scoring the same trace, span and config or name again replaces the earlier score, so sending
+        again does no harm. A score belongs to the application that sent it: another one of the same user has scores of its
+        own. The name of a free score holds no email address. A comment ends with the content of its
+        trace, or earlier. 429 rate_limited over 120 requests a minute.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewScores" }
+      responses:
+        "201":
+          description: the scores are stored; their ids, in the order of the request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreIds" }
+        "202":
+          description: >-
+            the scores of a user were taken. Those on the user's own stored traces are kept, the others are dropped.
+            The ids are those the scores have if they are kept.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreIds" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/media:
+    post:
+      summary: An address to upload one file to, good for 10 minutes (key scope saga.ingest, or a signed-in user)
+      description: 429 rate_limited over 60 requests or 256 MiB of uploads a minute. One larger file has a minute alone.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewMedia" }
+      responses:
+        "200":
+          description: the reference for the span, and where to send the bytes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Upload" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/media/{sha256}:
+    get:
+      summary: The bytes of a media file (saga.content.read, or a ticket of this file)
+      description: "Honours one Range: a span, an open span or the last bytes. A header that names several ranges, or cannot be read, gets the whole file. 404 for an unknown hash, a file whose time has passed and a type that is not kept. A request with a credential is judged by it alone."
+      parameters:
+        - { name: sha256, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+        - { name: t, in: query, required: false, description: "a ticket, in place of a credential", schema: { type: string } }
+        - { name: Range, in: header, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: the whole file, as its stored type
+          headers: &mediaHeaders
+            X-Content-Type-Options: { schema: { type: string, const: nosniff } }
+            Content-Security-Policy: { schema: { type: string, const: "sandbox; default-src 'none'" } }
+            Content-Disposition: { schema: { type: string, const: inline } }
+            Cache-Control: { schema: { type: string, const: "private, no-store" } }
+          content: &mediaContent
+            image/png: {}
+            image/jpeg: {}
+            image/gif: {}
+            image/webp: {}
+            audio/mpeg: {}
+            audio/wav: {}
+            audio/ogg: {}
+            audio/mp4: {}
+            video/mp4: {}
+            video/webm: {}
+            application/pdf: {}
+        "206":
+          description: the range, with Content-Range
+          headers: *mediaHeaders
+          content: *mediaContent
+        "416":
+          description: no part of the file answers the range; Content-Range gives the size
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/media/{sha256}/ticket:
+    post:
+      summary: An address that serves one file for 5 minutes without a credential (saga.content.read)
+      parameters:
+        - { name: sha256, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+      responses:
+        "200":
+          description: the address and when it ends
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expires_at]
+                additionalProperties: false
+                properties:
+                  url: { type: string, pattern: "^/saga/v1/media/[0-9a-f]{64}\\?t=[A-Za-z0-9_-]{43}$" }
+                  expires_at: { type: string, format: date-time }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/alert-rules:
+    get:
+      summary: The alert rules, the oldest first, and what the last judgement of each found (saga.config.read)
+      responses:
+        "200":
+          description: the rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRuleList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new alert rule (saga.config.write)
+      description: There are at most 100. One more is refused with invalid_request and the field alert_rules.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewAlertRule" }
+      responses:
+        "201":
+          description: the rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRule" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/alert-rules/{id}:
+    get:
+      summary: One alert rule (saga.config.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRule" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: A change of an alert rule (saga.config.write)
+      description: >-
+        A change of anything but the title and the severity ends an open alert, and the rule is judged as a new one. A
+        field that is left out or null stays as it is; the filter {} lets every call through.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertRuleChange" }
+      responses:
+        "200":
+          description: the rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRule" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes an alert rule and ends its alert (saga.config.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: removed }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/masks:
+    get:
+      summary: The masks in order of position (saga.config.read)
+      responses:
+        "200":
+          description: the masks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MaskList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new mask (saga.config.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewMask" }
+      responses:
+        "201":
+          description: the mask
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mask" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/masks/{id}:
+    get:
+      summary: One mask (saga.config.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the mask
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mask" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: A change of a mask or of its place (saga.config.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MaskChange" }
+      responses:
+        "200":
+          description: the mask
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mask" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a mask (saga.config.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: removed }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/masks/try:
+    post:
+      summary: What the masks make of a text, which is not stored (saga.config.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Text" }
+      responses:
+        "200":
+          description: the masked text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Text" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/scores/{id}:
+    delete:
+      summary: Takes a score away (saga.scores.write)
+      description: >-
+        404 for no such score on that trace, or one that is removed already.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: trace, in: query, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/score-configs:
+    get:
+      summary: The score configs by name (saga.config.read)
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreConfigList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new score config (saga.evals.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewScoreConfig" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreConfig" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/score-configs/{id}:
+    get:
+      summary: One score config (saga.config.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreConfig" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: A change of a score config (saga.evals.write)
+      description: >-
+        A field that is left out or null stays as it is.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScoreConfigChange" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreConfig" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a score config (saga.evals.write)
+      description: >-
+        409 in_use while a review queue or a judge names it. Its scores stay.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/review-queues:
+    get:
+      summary: The review queues by name (saga.config.read)
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewQueueList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new review queue (saga.evals.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewReviewQueue" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewQueue" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/review-queues/{id}:
+    get:
+      summary: One review queue (saga.config.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewQueue" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: A change of a review queue (saga.evals.write)
+      description: >-
+        A field that is left out or null stays as it is.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewQueueChange" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewQueue" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a review queue (saga.evals.write)
+      description: >-
+        Its items go, and the scores stay.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/review-queues/{id}/items:
+    post:
+      summary: Puts a trace, or one span of it, into a queue
+      description: >-
+        Needs saga.scores.write and saga.content.read, and a person: no key reviews. The answer is the item that is there already when there is one.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewReviewItem" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewItem" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/review-queues/{id}/next:
+    post:
+      summary: Gives the caller an open item for 15 minutes, with the trace
+      description: >-
+        Needs saga.scores.write and saga.content.read, and a person: no key reviews. The same person gets the same item again until it is closed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReviewNext" }
+        "204": { description: no item is open }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/review-queues/{id}/items/{item}/done:
+    post:
+      summary: Writes the scores of a reviewer and closes the item
+      description: >-
+        Needs saga.scores.write and saga.content.read, and a person: no key reviews. 409 version_conflict when the item is closed or no longer the callers.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: item, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Review" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScoreIds" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/review-queues/{id}/items/{item}/skip:
+    post:
+      summary: Closes an item without a score
+      description: >-
+        Needs saga.scores.write and saga.content.read, and a person: no key reviews.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: item, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/prompts/{name}:
+    get:
+      summary: One version of a prompt, for a program (key scope saga.prompts.read, or any signed-in user)
+      description: >-
+        The label production when neither is named. It may be kept for 60 seconds.
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: label, in: query, required: false, schema: { type: string } }
+        - { name: version, in: query, required: false, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServedPrompt" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/admin/prompts:
+    get:
+      summary: The prompts by name, with the version of each label (saga.config.read)
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new prompt, which has no version yet (saga.evals.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPrompt" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prompt" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/admin/prompts/{name}:
+    get:
+      summary: A prompt and its versions, the newest first (saga.config.read)
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptPage" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/admin/prompts/{name}/versions:
+    post:
+      summary: A new version; the label latest moves to it (saga.evals.write)
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPromptVersion" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptVersion" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/admin/prompts/{name}/labels/{label}:
+    put:
+      summary: Points a label at a version (saga.evals.write)
+      description: >-
+        Not latest, which moves by itself, and no label of the form v and a number.
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: label, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LabelTo" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prompt" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a label (saga.evals.write)
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: label, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/admin/prompts/{name}/compare:
+    get:
+      summary: Two versions and the scores on the calls made with each (saga.config.read and saga.traces.read)
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: a, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: b, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptCompared" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/datasets:
+    get:
+      summary: The datasets by name (saga.config.read)
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DatasetList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new dataset (saga.evals.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewDataset" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dataset" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/datasets/{id}:
+    get:
+      summary: One dataset (saga.config.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dataset" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: A change of a dataset (saga.evals.write)
+      description: >-
+        A field that is left out or null stays as it is.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DatasetChange" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Dataset" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a dataset (saga.evals.write)
+      description: >-
+        409 in_use while an experiment names it. Its items go.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/datasets/{id}/items:
+    get:
+      summary: The items of a version (saga.content.read)
+      description: >-
+        A page can hold fewer items than its limit when they are large.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: version, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DatasetItemList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Adds 1 to 1,000 items (saga.evals.write)
+      description: >-
+        At most 8 MiB.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewDatasetItems" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ItemsAdded" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/datasets/{id}/items/{item}:
+    delete:
+      summary: Removes an item from the versions to come (saga.evals.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: item, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/datasets/{id}/items/from-traces:
+    post:
+      summary: Adds the calls that a filter selects (saga.evals.write, saga.traces.read and saga.content.read)
+      description: >-
+        The last 24 hours when the filter names no range. A call that is an item already is not added again.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FromTraces" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpansAdded" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/datasets/{id}/export:
+    get:
+      summary: The items of a version as lines of JSON (saga.export and saga.content.read). Each file is recorded
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: format, in: query, required: false, schema: { type: string, enum: [jsonl, finetune] } }
+        - { name: version, in: query, required: false, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: one JSON object on each line
+          headers:
+            odin-skipped: { description: how many items the form finetune left out, schema: { type: integer } }
+          content:
+            application/x-ndjson: { schema: { type: string } }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/judges:
+    get:
+      summary: The judges by name (saga.config.read)
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JudgeList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new judge (saga.evals.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewJudge" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Judge" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/judges/{id}:
+    get:
+      summary: One judge (saga.config.read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Judge" }
+        "default": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: A change of a judge (saga.evals.write)
+      description: >-
+        A field that is left out or null stays as it is.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JudgeChange" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Judge" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Removes a judge (saga.evals.write)
+      description: >-
+        Its scores stay.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/judges/{id}/try:
+    post:
+      summary: The score that a judge would give a span; it is not stored (saga.evals.write and saga.content.read)
+      description: >-
+        429 rate_limited over 30 requests a minute.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OneSpan" }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Verdict" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/experiments:
+    get:
+      summary: The experiments, the newest first (saga.config.read)
+      parameters:
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExperimentList" }
+        "default": { $ref: "#/components/responses/Error" }
+    post:
+      summary: A new experiment on the present version of a dataset (saga.evals.write)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewExperiment" }
+      responses:
+        "201":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Experiment" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/experiments/compare:
+    get:
+      summary: Experiments side by side (saga.config.read and saga.traces.read)
+      description: >-
+        2 to 5 ids with a comma between them. At most 500 items that differ.
+      parameters:
+        - { name: ids, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExperimentsCompared" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/experiments/{id}:
+    get:
+      summary: One experiment (saga.config.read); its rows need saga.traces.read, and their output saga.content.read
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: rows, in: query, required: false, schema: { type: string, enum: ["1"] } }
+        - { name: cursor, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Experiment" }
+        "default": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Ends and removes an experiment (saga.evals.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: done }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/experiments/{id}/stop:
+    post:
+      summary: Stops an experiment (saga.evals.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Experiment" }
+        "default": { $ref: "#/components/responses/Error" }
+  /saga/v1/experiments/{id}/continue:
+    post:
+      summary: Lets an experiment go on; good rows stay (saga.evals.write)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: the answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Experiment" }
+        "default": { $ref: "#/components/responses/Error" }
+components:
+  responses:
+    Error:
+      description: an error in the common form
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string }
+                  message: { type: string }
+                  request_id: { type: string }
+                  details: { type: object }
+  schemas:
+    NewSpans:
+      type: object
+      required: [spans]
+      additionalProperties: false
+      properties:
+        spans: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/NewSpan" } }
+    NewSpan:
+      type: object
+      required: [trace, span, kind, name, at, status]
+      additionalProperties: false
+      properties:
+        trace: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+        span: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+        parent: { type: string, pattern: "^([A-Za-z0-9._:-]{1,64})?$" }
+        kind: { type: string, enum: [agent, tool, retrieval, step, event, custom] }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        at: { type: string, format: date-time }
+        ms: { type: integer, minimum: 0, maximum: 86400000 }
+        status: { type: string, enum: [ok, error] }
+        session: { type: string, maxLength: 256 }
+        tags: { $ref: "#/components/schemas/Pairs" }
+        meta: { $ref: "#/components/schemas/Pairs" }
+        input: { type: string }
+        output: { type: string }
+        media: { type: array, maxItems: 16, items: { type: string, pattern: "^odin-media://[0-9a-f]{64}/.+$" } }
+    Pairs:
+      type: object
+      maxProperties: 16
+      description: a name is 1 to 32 of a-z0-9_
+      additionalProperties: { type: string, maxLength: 256 }
+    NewScores:
+      type: object
+      required: [scores]
+      additionalProperties: false
+      properties:
+        scores: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/NewScore" } }
+    ScoreIds:
+      type: object
+      required: [ids]
+      additionalProperties: false
+      properties:
+        ids: { type: array, minItems: 1, maxItems: 50, items: { type: string } }
+    NewScore:
+      type: object
+      required: [trace, value]
+      additionalProperties: false
+      description: names a config, or is free with a name and a number
+      properties:
+        trace: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+        span: { type: string, pattern: "^([A-Za-z0-9._:-]{1,64})?$" }
+        config: { type: string }
+        name: { type: string, maxLength: 60 }
+        value: { type: [number, string, boolean] }
+        comment: { type: string, maxLength: 2000, description: "kept only at the level content, masked" }
+    NewMedia:
+      type: object
+      required: [sha256, type, bytes]
+      additionalProperties: false
+      properties:
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        type: { type: string, enum: [image/png, image/jpeg, image/gif, image/webp, audio/mpeg, audio/wav, audio/ogg, audio/mp4, video/mp4, video/webm, application/pdf] }
+        bytes: { type: integer, minimum: 1 }
+    Upload:
+      type: object
+      required: [reference, upload]
+      additionalProperties: false
+      properties:
+        reference: { type: string }
+        upload:
+          type: [object, "null"]
+          description: "null when the file is there already, which only a key without a user is told"
+          required: [url, method, headers, expires_at]
+          additionalProperties: false
+          properties:
+            url: { type: string }
+            method: { type: string, enum: [PUT] }
+            headers:
+              type: object
+              description: send both exactly as they are, and a body of exactly the named length; anything else is refused by the store
+              required: [content-type, x-amz-checksum-sha256]
+              additionalProperties: false
+              properties:
+                content-type: { type: string }
+                x-amz-checksum-sha256: { type: string }
+            expires_at: { type: string, format: date-time }
+    Measures:
+      type: object
+      required: [calls, credits, errors, p50_ms, p95_ms, first_p95_ms]
+      properties:
+        calls: { type: integer, minimum: 0 }
+        credits: { type: integer, minimum: 0 }
+        errors: { type: integer, minimum: 0 }
+        p50_ms: { type: [integer, "null"] }
+        p95_ms: { type: [integer, "null"] }
+        first_p95_ms: { type: [integer, "null"] }
+      additionalProperties: false
+    Point:
+      type: object
+      required: [t, calls, credits, errors, p50_ms, p95_ms, first_p95_ms]
+      properties:
+        t: { type: string, format: date-time }
+        calls: { type: integer, minimum: 0 }
+        credits: { type: integer, minimum: 0 }
+        errors: { type: integer, minimum: 0 }
+        p50_ms: { type: [integer, "null"] }
+        p95_ms: { type: [integer, "null"] }
+        first_p95_ms: { type: [integer, "null"] }
+      additionalProperties: false
+    Ranked:
+      type: object
+      required: [value, calls, credits, errors]
+      properties:
+        value: { type: string }
+        calls: { type: integer, minimum: 0 }
+        credits: { type: integer, minimum: 0 }
+        errors: { type: integer, minimum: 0 }
+      additionalProperties: false
+    Overview:
+      type: object
+      required: [series, totals, top]
+      properties:
+        series: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/Point" } }
+        totals: { $ref: "#/components/schemas/Measures" }
+        top:
+          type: object
+          required: [names, models, users]
+          properties:
+            names: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Ranked" } }
+            models: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Ranked" } }
+            users: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Ranked" } }
+          additionalProperties: false
+      additionalProperties: false
+    Trace:
+      type: object
+      description: input_token, output_token and credits are the sums of the spans of kind call, which Huginn measured. What a program reports is on its own span only.
+      required: [trace, first_at, last_at, root_name, root_kind, user, session, spans, calls, errors, ms, input_token, output_token, credits, names, models, tags, scores, call]
+      additionalProperties: false
+      properties:
+        trace: { type: string }
+        first_at: { type: string, format: date-time }
+        last_at: { type: string, format: date-time }
+        root_name: { type: string }
+        root_kind: { type: string }
+        user: { type: string }
+        session: { type: string }
+        spans: { type: integer, minimum: 0 }
+        calls: { type: integer, minimum: 0 }
+        errors: { type: integer, minimum: 0 }
+        ms: { type: integer, minimum: 0 }
+        input_token: { type: integer, minimum: 0 }
+        output_token: { type: integer, minimum: 0 }
+        credits: { type: integer, minimum: 0 }
+        names: { type: array, items: { type: string } }
+        models: { type: array, items: { type: string } }
+        tags: { type: object, additionalProperties: { type: string } }
+        scores: { type: array, items: { $ref: "#/components/schemas/Value" } }
+        call:
+          description: "the path of the first call that failed, else of the first call; null when there is none or it was not kept"
+          type: [object, "null"]
+          additionalProperties: false
+          required: [source, code, rule, cached, tries, guards, held_credits, stands_for]
+          properties:
+            source: { type: string }
+            code: { type: string }
+            rule: { type: string }
+            cached: { type: boolean }
+            tries: { type: integer, minimum: 0 }
+            guards:
+              type: array
+              items: { type: object, additionalProperties: false, required: [stage, action, verdict], properties: { stage: { type: string }, action: { type: string }, verdict: { type: string } } }
+            ceiling: { $ref: "#/components/schemas/CeilingCell" }
+            held_credits: { type: integer, minimum: 0 }
+            stands_for: { type: integer, minimum: 0 }
+    CeilingCell:
+      type: object
+      required: [kind, window]
+      additionalProperties: false
+      properties:
+        kind: { type: string }
+        window: { type: string }
+    TraceCounts:
+      type: object
+      required: [all, failed, refused, slow]
+      additionalProperties: false
+      properties:
+        all: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        refused: { type: integer, minimum: 0 }
+        slow: { type: integer, minimum: 0, description: "10 seconds or more" }
+    FoundList:
+      type: object
+      required: [traces, next_cursor, partial]
+      additionalProperties: false
+      properties:
+        partial: { type: boolean, description: "a bound of the store was reached and a part of the range was not looked at: more may be there. next_cursor is then always given, and the search goes on with it. Traces may then have no hits" }
+        traces:
+          type: array
+          items: { type: object, required: [trace, hits] , properties: { trace: { type: string }, hits: { type: array, maxItems: 5, items: { type: object, additionalProperties: false, required: [span, side, snippet], properties: { span: { type: string }, side: { type: string, enum: [input, output] }, snippet: { type: string } } } } } }
+        next_cursor: { type: [string, "null"] }
+    Value:
+      type: object
+      required: [name, value]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        value: { type: [number, string] }
+    Usage:
+      type: object
+      required: [input_token, cached_input_token, cache_write_token, output_token, reasoning_token, image, audio_second, video_second, character, request]
+      additionalProperties: false
+      properties:
+        input_token: { type: integer, minimum: 0 }
+        cached_input_token: { type: integer, minimum: 0 }
+        cache_write_token: { type: integer, minimum: 0 }
+        output_token: { type: integer, minimum: 0 }
+        reasoning_token: { type: integer, minimum: 0 }
+        image: { type: integer, minimum: 0 }
+        audio_second: { type: number }
+        video_second: { type: number }
+        character: { type: integer, minimum: 0 }
+        request: { type: integer, minimum: 0 }
+    Span:
+      type: object
+      required: [tenant, trace, span, parent, session, kind, name, source, at, ms, first_ms, status, code, user, groups, key, client, caller, model_name, model, provider, route, door, rule, policy, cached, stream, prompt_name, prompt_version, usage, credits, guard_credits, tags, meta, level, written_at, content_until, row_until, held_credits, withheld, stands_for]
+      additionalProperties: false
+      properties:
+        tenant: { type: string }
+        trace: { type: string }
+        span: { type: string }
+        parent: { type: string }
+        session: { type: string }
+        kind: { type: string }
+        name: { type: string }
+        source: { type: string }
+        at: { type: string, format: date-time }
+        ms: { type: integer, minimum: 0 }
+        first_ms: { type: integer, minimum: 0 }
+        status: { type: string }
+        code: { type: string }
+        user: { type: string }
+        groups: { type: array, items: { type: string } }
+        key: { type: string }
+        client: { type: string }
+        caller: { type: string }
+        model_name: { type: string }
+        model: { type: string }
+        provider: { type: string }
+        route: { type: string }
+        door: { type: string }
+        rule: { type: string }
+        policy: { type: string }
+        cached: { type: boolean }
+        stream: { type: boolean }
+        tries: { type: array }
+        guards: { type: array }
+        prompt_name: { type: string }
+        prompt_version: { type: integer, minimum: 0 }
+        usage: { $ref: "#/components/schemas/Usage" }
+        credits: { type: integer, minimum: 0 }
+        guard_credits: { type: integer, minimum: 0 }
+        tags: { type: object, additionalProperties: { type: string } }
+        meta: { type: object, additionalProperties: { type: string } }
+        level: { type: string }
+        written_at: { type: string, format: date-time }
+        content_until: { type: string, format: date-time }
+        row_until: { type: string, format: date-time }
+        held_credits: { type: integer, minimum: 0 }
+        ceiling: { $ref: "#/components/schemas/CeilingCell" }
+        withheld: { type: boolean }
+        stands_for: { type: integer, minimum: 0 }
+        input: { type: string }
+        output: { type: string }
+        media: { type: array, items: { type: string } }
+        cut: { type: array, items: { type: string }, description: "what is not whole or not here; trace:not_yours and trace:full say that a call got a trace of its own, because the one its caller named was another's or full" }
+        content_left_out: { type: boolean }
+    Score:
+      type: object
+      required: [id, trace, span, config, name, value_number, value_text, source, author, app, judge, at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        trace: { type: string }
+        span: { type: string }
+        config: { type: string }
+        name: { type: string }
+        value_number: { type: number }
+        value_text: { type: string }
+        source: { type: string }
+        author: { type: string }
+        app: { type: string, description: the application that wrote it for its user; empty for everybody else }
+        judge: { type: string }
+        comment: { type: string }
+        at: { type: string, format: date-time }
+    TraceList:
+      type: object
+      required: [traces, next_cursor]
+      additionalProperties: false
+      properties:
+        traces: { type: array, items: { $ref: "#/components/schemas/Trace" } }
+        next_cursor: { type: [string, "null"] }
+    Tree:
+      type: object
+      required: [trace, spans, scores, content]
+      additionalProperties: false
+      properties:
+        trace: { $ref: "#/components/schemas/Trace" }
+        spans: { type: array, maxItems: 2000, items: { $ref: "#/components/schemas/Span" } }
+        scores: { type: array, items: { $ref: "#/components/schemas/Score" } }
+        content: { type: boolean }
+        truncated: { type: boolean }
+    NewShare:
+      type: object
+      additionalProperties: false
+      properties:
+        hours: { type: [integer, "null"], minimum: 1, maximum: 168, description: "how long the link works; the setting saga.share.hours is what it is when it is left out, and the most it can be" }
+    MadeShare:
+      type: object
+      required: [id, url, expires_at, content]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        url: { type: string, pattern: "/console/shared-trace#[A-Za-z0-9_-]{43}$", description: "the page that shows the trace, given this once. The token after # is the one of GET /saga/shared/{token}" }
+        expires_at: { type: string, format: date-time }
+        content: { type: boolean, description: "whether the link shows what was said" }
+    Actor:
+      type: object
+      required: [kind, id]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [user, key] }
+        id: { type: string }
+    Share:
+      type: object
+      required: [id, trace, content, made_by, created_at, expires_at, ended_at, ended_by]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        trace: { type: string }
+        content: { type: boolean }
+        made_by: { $ref: "#/components/schemas/Actor" }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time, description: "when somebody ended it before its time" }
+        ended_by: { oneOf: [{ $ref: "#/components/schemas/Actor" }, { type: "null" }] }
+    ShareList:
+      type: object
+      required: [shares, next_cursor]
+      additionalProperties: false
+      properties:
+        shares: { type: array, items: { $ref: "#/components/schemas/Share" } }
+        next_cursor: { type: [string, "null"] }
+    SharedTrace:
+      type: object
+      description: "An id of a person, a group, a key, a client, a session or the installation that stands in a text is replaced by [id]. The sums are of the spans of this answer."
+      required: [trace, spans, scores, content, expires_at]
+      additionalProperties: false
+      properties:
+        trace:
+          type: object
+          required: [trace, first_at, last_at, root_name, root_kind, spans, calls, errors, ms, input_token, output_token, credits]
+          additionalProperties: false
+          properties:
+            trace: { type: string }
+            first_at: { type: string, format: date-time }
+            last_at: { type: string, format: date-time }
+            root_name: { type: string }
+            root_kind: { type: string }
+            spans: { type: integer, minimum: 0 }
+            calls: { type: integer, minimum: 0 }
+            errors: { type: integer, minimum: 0 }
+            ms: { type: integer, minimum: 0 }
+            input_token: { type: integer, minimum: 0 }
+            output_token: { type: integer, minimum: 0 }
+            credits: { type: integer, minimum: 0 }
+        spans: { type: array, maxItems: 2000, items: { $ref: "#/components/schemas/SharedSpan" } }
+        scores: { type: array, items: { $ref: "#/components/schemas/SharedScore" } }
+        content: { type: boolean }
+        truncated: { type: boolean }
+        expires_at: { type: string, format: date-time }
+    SharedSpan:
+      type: object
+      required: [span, parent, kind, name, source, at, ms, first_ms, status, code, model_name, model, provider, route, door, rule, policy, cached, stream, prompt_name, prompt_version, usage, credits, guard_credits, tags, meta, level, held_credits, withheld, stands_for]
+      additionalProperties: false
+      properties:
+        span: { type: string }
+        parent: { type: string }
+        kind: { type: string }
+        name: { type: string }
+        source: { type: string }
+        at: { type: string, format: date-time }
+        ms: { type: integer, minimum: 0 }
+        first_ms: { type: integer, minimum: 0 }
+        status: { type: string }
+        code: { type: string }
+        model_name: { type: string }
+        model: { type: string }
+        provider: { type: string }
+        route: { type: string }
+        door: { type: string }
+        rule: { type: string }
+        policy: { type: string }
+        cached: { type: boolean }
+        stream: { type: boolean }
+        tries: { type: array }
+        guards: { type: array }
+        prompt_name: { type: string }
+        prompt_version: { type: integer, minimum: 0 }
+        usage: { $ref: "#/components/schemas/Usage" }
+        credits: { type: integer, minimum: 0 }
+        guard_credits: { type: integer, minimum: 0 }
+        tags: { type: object, additionalProperties: { type: string } }
+        meta: { type: object, additionalProperties: { type: string } }
+        level: { type: string }
+        held_credits: { type: integer, minimum: 0 }
+        ceiling: { $ref: "#/components/schemas/CeilingCell" }
+        withheld: { type: boolean }
+        stands_for: { type: integer, minimum: 0 }
+        input: { type: string }
+        output: { type: string }
+        media: { type: array, items: { type: string } }
+        cut: { type: array, items: { type: string } }
+        content_left_out: { type: boolean }
+    SharedScore:
+      type: object
+      required: [span, name, value_number, value_text, source, at]
+      additionalProperties: false
+      properties:
+        span: { type: string }
+        name: { type: string }
+        value_number: { type: number }
+        value_text: { type: string }
+        source: { type: string }
+        comment: { type: string }
+        at: { type: string, format: date-time }
+    Session:
+      type: object
+      required: [session, user, first_at, last_at, traces, credits]
+      additionalProperties: false
+      properties:
+        session: { type: string }
+        user: { type: string }
+        first_at: { type: string, format: date-time }
+        last_at: { type: string, format: date-time }
+        traces: { type: integer, minimum: 0 }
+        credits: { type: integer, minimum: 0 }
+    SessionList:
+      type: object
+      required: [sessions, next_cursor]
+      additionalProperties: false
+      properties:
+        sessions: { type: array, items: { $ref: "#/components/schemas/Session" } }
+        next_cursor: { type: [string, "null"] }
+    SessionPage:
+      type: object
+      required: [session, traces]
+      additionalProperties: false
+      properties:
+        session: { $ref: "#/components/schemas/Session" }
+        traces: { type: array, items: { $ref: "#/components/schemas/Trace" } }
+        truncated: { type: boolean }
+    Average:
+      type: object
+      required: [name, average, count]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        average: { type: number }
+        count: { type: integer, minimum: 0 }
+    User:
+      type: object
+      required: [user, traces, credits, last_at, scores]
+      additionalProperties: false
+      properties:
+        user: { type: string }
+        traces: { type: integer, minimum: 0 }
+        credits: { type: integer, minimum: 0 }
+        last_at: { type: string, format: date-time }
+        scores: { type: array, items: { $ref: "#/components/schemas/Average" } }
+    UserList:
+      type: object
+      required: [users, next_cursor]
+      additionalProperties: false
+      properties:
+        users: { type: array, items: { $ref: "#/components/schemas/User" } }
+        next_cursor: { type: [string, "null"] }
+    ScoreFilter:
+      type: object
+      required: [name, op, value]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        op: { type: string, enum: [above, below] }
+        value: { type: number }
+    Filter:
+      type: object
+      required: []
+      additionalProperties: false
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        user: { type: string }
+        session: { type: string }
+        name: { type: array, items: { type: string } }
+        model: { type: array, items: { type: string } }
+        provider: { type: array, items: { type: string } }
+        status: { type: string, enum: [ok, error, refused, failed] }
+        code: { type: array, items: { type: string } }
+        kind: { type: string }
+        tags: { type: object, additionalProperties: { type: string } }
+        min_credits: { type: integer, minimum: 0 }
+        max_credits: { type: integer, minimum: 0 }
+        min_ms: { type: integer, minimum: 0 }
+        max_ms: { type: integer, minimum: 0 }
+        score: { $ref: "#/components/schemas/ScoreFilter" }
+        q: { type: string }
+    View:
+      type: object
+      required: [id, name, page, filter, shared, owner]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        page: { type: string }
+        filter: { $ref: "#/components/schemas/Filter" }
+        shared: { type: boolean }
+        owner: { type: string }
+        q_left_out: { type: boolean }
+    ViewList:
+      type: object
+      required: [views, next_cursor]
+      additionalProperties: false
+      properties:
+        views: { type: array, items: { $ref: "#/components/schemas/View" } }
+        next_cursor: { type: [string, "null"] }
+    NewView:
+      type: object
+      required: [name, page, filter]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        page: { type: string, pattern: "^[a-z][a-z0-9_-]{0,63}$" }
+        filter: { $ref: "#/components/schemas/Filter" }
+        shared: { type: boolean }
+    AlertMeasure: { type: string, enum: [error_rate, latency_p95, first_byte_p95, cost_per_hour, calls_per_minute, score_average] }
+    AlertValues: { type: array, maxItems: 20, items: { type: string, minLength: 1, maxLength: 256 } }
+    AlertFilter:
+      type: object
+      description: >-
+        Which calls the rule looks at. For score_average it has the config alone, which is needed; for the others it has
+        no config. There is no person, no session and no word of the content to filter by.
+      additionalProperties: false
+      properties:
+        name: { $ref: "#/components/schemas/AlertValues" }
+        model: { $ref: "#/components/schemas/AlertValues" }
+        provider: { $ref: "#/components/schemas/AlertValues" }
+        tags: { type: object, maxProperties: 16, additionalProperties: { type: string, maxLength: 256 } }
+        config: { type: string, pattern: "^scc_[0-9A-Za-z]+$" }
+    AlertRule:
+      type: object
+      required: [id, title, measure, filter, window_minutes, for_minutes, op, threshold, severity, enabled, version,
+        firing, result, value, judged_until, skipped, failures, fault]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        title: { type: string }
+        measure: { $ref: "#/components/schemas/AlertMeasure" }
+        filter: { $ref: "#/components/schemas/AlertFilter" }
+        window_minutes: { type: integer, minimum: 1, maximum: 1440 }
+        for_minutes: { type: integer, minimum: 1, maximum: 60 }
+        op: { type: string, enum: [above, below] }
+        threshold: { type: number }
+        severity: { type: string, enum: [info, warning, critical] }
+        enabled: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        firing: { type: boolean, description: whether its alert is open }
+        result:
+          type: string
+          enum: [none, holds, holds_not, no_data]
+          description: what the last judged window showed; none when no window was judged yet
+        value: { type: [number, "null"], description: "the value of that window, and null when it had nothing to measure" }
+        judged_until: { type: [string, "null"], format: date-time, description: the end of that window }
+        skipped: { type: integer, minimum: 0, description: how many windows were not judged since the rule is as it is }
+        failures: { type: integer, minimum: 0, description: how often in a row the rule could not be judged }
+        fault:
+          type: [string, "null"]
+          enum: [too_much_data, refused, null]
+          description: >-
+            Why the rule cannot be judged now, and null when it can. too_much_data: it reaches a bound on what it may
+            read; a narrower filter or a shorter window helps. refused: the trace store does not take its statement.
+    AlertRuleList:
+      type: object
+      required: [rules, next_cursor]
+      additionalProperties: false
+      properties:
+        rules: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/AlertRule" } }
+        next_cursor: { type: "null" }
+    NewAlertRule:
+      type: object
+      required: [title, measure, window_minutes, op, threshold, severity]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        measure: { $ref: "#/components/schemas/AlertMeasure" }
+        filter: { $ref: "#/components/schemas/AlertFilter" }
+        window_minutes: { type: integer, minimum: 1, maximum: 1440 }
+        for_minutes: { type: integer, minimum: 1, maximum: 60, default: 2 }
+        op: { type: string, enum: [above, below] }
+        threshold: { type: number }
+        severity: { type: string, enum: [info, warning, critical] }
+        enabled: { type: boolean, default: true }
+    AlertRuleChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        measure: { $ref: "#/components/schemas/AlertMeasure" }
+        filter: { $ref: "#/components/schemas/AlertFilter" }
+        window_minutes: { type: integer, minimum: 1, maximum: 1440 }
+        for_minutes: { type: integer, minimum: 1, maximum: 60 }
+        op: { type: string, enum: [above, below] }
+        threshold: { type: number }
+        severity: { type: string, enum: [info, warning, critical] }
+        enabled: { type: boolean }
+    Detector: { type: string, enum: [email, phone, card, iban, ip_address, words, regex, max_chars] }
+    Mask:
+      type: object
+      required: [id, position, detector, enabled, version]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        position: { type: integer, minimum: 1 }
+        detector: { $ref: "#/components/schemas/Detector" }
+        config: { type: object, description: "given only to a caller who holds saga.config.write" }
+        enabled: { type: boolean }
+        version: { type: integer, minimum: 1 }
+    MaskList:
+      type: object
+      required: [masks, next_cursor]
+      additionalProperties: false
+      properties:
+        masks: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Mask" } }
+        next_cursor: { type: "null" }
+    NewMask:
+      type: object
+      required: [detector]
+      additionalProperties: false
+      properties:
+        detector: { $ref: "#/components/schemas/Detector" }
+        config: { type: object }
+        enabled: { type: boolean }
+        position: { type: integer, minimum: 1 }
+    MaskChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        detector: { $ref: "#/components/schemas/Detector" }
+        config: { type: object }
+        enabled: { type: boolean }
+        position: { type: integer, minimum: 1 }
+    Text:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: { type: string }
+    ScoreConfig:
+      type: object
+      required: [id, name, type, min, max, categories, description, scored, version]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [number, category, boolean] }
+        min: { type: [number, "null"] }
+        max: { type: [number, "null"] }
+        categories: { type: array, items: { type: string } }
+        description: { type: string }
+        scored: { type: boolean }
+        version: { type: integer }
+    ScoreConfigList:
+      type: object
+      required: [score_configs, next_cursor]
+      additionalProperties: false
+      properties:
+        score_configs: { type: array, items: { $ref: "#/components/schemas/ScoreConfig" } }
+        next_cursor: { type: [string, "null"] }
+    NewScoreConfig:
+      type: object
+      required: [name, type]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [number, category, boolean] }
+        min: { type: [number, "null"] }
+        max: { type: [number, "null"] }
+        categories: { type: array, items: { type: string } }
+        description: { type: string }
+    ScoreConfigChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        name: { type: string }
+        type: { type: string, enum: [number, category, boolean] }
+        min: { type: [number, "null"] }
+        max: { type: [number, "null"] }
+        categories: { type: array, items: { type: string } }
+        description: { type: string }
+        unbounded: { type: array, items: { type: string, enum: [min, max] } }
+    ReviewCounts:
+      type: object
+      required: [open, done, skipped]
+      additionalProperties: false
+      properties:
+        open: { type: integer }
+        done: { type: integer }
+        skipped: { type: integer }
+    ReviewQueue:
+      type: object
+      required: [id, name, configs, filter, sample_percent, enabled, items, version]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        configs: { type: array, items: { type: string } }
+        filter: { $ref: "#/components/schemas/Filter" }
+        sample_percent: { type: integer, minimum: 0, maximum: 100 }
+        enabled: { type: boolean }
+        items: { $ref: "#/components/schemas/ReviewCounts" }
+        version: { type: integer }
+    ReviewQueueList:
+      type: object
+      required: [review_queues, next_cursor]
+      additionalProperties: false
+      properties:
+        review_queues: { type: array, items: { $ref: "#/components/schemas/ReviewQueue" } }
+        next_cursor: { type: [string, "null"] }
+    NewReviewQueue:
+      type: object
+      required: [name, configs]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        configs: { type: array, items: { type: string } }
+        filter: { $ref: "#/components/schemas/Filter" }
+        sample_percent: { type: integer, minimum: 0, maximum: 100 }
+        enabled: { type: boolean }
+    ReviewQueueChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        name: { type: string }
+        configs: { type: array, items: { type: string } }
+        filter: { $ref: "#/components/schemas/Filter" }
+        sample_percent: { type: integer, minimum: 0, maximum: 100 }
+        enabled: { type: boolean }
+    ReviewItem:
+      type: object
+      required: [id, queue, trace, span, state, assignee, claimed_until, done_by, done_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        queue: { type: string }
+        trace: { type: string }
+        span: { type: string }
+        state: { type: string, enum: [open, done, skipped] }
+        assignee: { type: [string, "null"] }
+        claimed_until: { type: [string, "null"], format: date-time }
+        done_by: { type: [string, "null"] }
+        done_at: { type: [string, "null"], format: date-time }
+    NewReviewItem:
+      type: object
+      required: [trace]
+      additionalProperties: false
+      properties:
+        trace: { type: string }
+        span: { type: string }
+    ReviewNext:
+      type: object
+      required: [item, body]
+      additionalProperties: false
+      properties:
+        item: { $ref: "#/components/schemas/ReviewItem" }
+        body: { $ref: "#/components/schemas/Tree" }
+    ScoreValue: { type: [number, string, boolean] }
+    ReviewScore:
+      type: object
+      required: [config, value]
+      additionalProperties: false
+      properties:
+        config: { type: string }
+        value: { $ref: "#/components/schemas/ScoreValue" }
+        comment: { type: string, maxLength: 2000 }
+    Review:
+      type: object
+      required: [scores]
+      additionalProperties: false
+      properties:
+        scores: { type: array, items: { $ref: "#/components/schemas/ReviewScore" } }
+    Message:
+      type: object
+      required: [role, content]
+      additionalProperties: false
+      properties:
+        role: { type: string, enum: [system, user, assistant] }
+        content: { type: string }
+    PromptBody: { type: [string, array], items: { $ref: "#/components/schemas/Message" } }
+    ServedPrompt:
+      type: object
+      required: [name, kind, version, label, body, variables, config]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [text, chat] }
+        version: { type: integer }
+        label: { type: string }
+        body: { $ref: "#/components/schemas/PromptBody" }
+        variables: { type: array, items: { type: string } }
+        config: { type: object }
+    Prompt:
+      type: object
+      required: [name, kind, labels, versions, created_at]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [text, chat] }
+        labels: { type: object, additionalProperties: { type: integer } }
+        versions: { type: integer }
+        created_at: { type: string, format: date-time }
+    PromptList:
+      type: object
+      required: [prompts, next_cursor]
+      additionalProperties: false
+      properties:
+        prompts: { type: array, items: { $ref: "#/components/schemas/Prompt" } }
+        next_cursor: { type: [string, "null"] }
+    NewPrompt:
+      type: object
+      required: [name, kind]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [text, chat] }
+    PromptVersion:
+      type: object
+      required: [version, body, variables, config, note, made_by, made_at]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        body: { $ref: "#/components/schemas/PromptBody" }
+        variables: { type: array, items: { type: string } }
+        config: { type: object }
+        note: { type: string }
+        made_by: { type: string }
+        made_at: { type: string, format: date-time }
+    PromptPage:
+      type: object
+      required: [prompt, versions]
+      additionalProperties: false
+      properties:
+        prompt: { $ref: "#/components/schemas/Prompt" }
+        versions: { type: array, items: { $ref: "#/components/schemas/PromptVersion" } }
+        truncated: { type: boolean }
+    NewPromptVersion:
+      type: object
+      required: [body]
+      additionalProperties: false
+      properties:
+        body: { $ref: "#/components/schemas/PromptBody" }
+        config: { type: object }
+        note: { type: string }
+    LabelTo:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+    PromptSide:
+      type: object
+      required: [version, scores]
+      additionalProperties: false
+      properties:
+        version: { $ref: "#/components/schemas/PromptVersion" }
+        scores: { type: array, items: { $ref: "#/components/schemas/Average" } }
+    PromptCompared:
+      type: object
+      required: [a, b]
+      additionalProperties: false
+      properties:
+        a: { $ref: "#/components/schemas/PromptSide" }
+        b: { $ref: "#/components/schemas/PromptSide" }
+    Dataset:
+      type: object
+      required: [id, name, description, version, items, edit_version]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        version: { type: integer }
+        items: { type: integer }
+        edit_version: { type: integer }
+    DatasetList:
+      type: object
+      required: [datasets, next_cursor]
+      additionalProperties: false
+      properties:
+        datasets: { type: array, items: { $ref: "#/components/schemas/Dataset" } }
+        next_cursor: { type: [string, "null"] }
+    NewDataset:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        description: { type: string }
+    DatasetChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        name: { type: string }
+        description: { type: string }
+    DatasetItem:
+      type: object
+      required: [id, version, input, expected, meta, from_trace, from_span, added_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        input: { type: [object, array, string] }
+        expected: { type: [object, array, string] }
+        meta: { type: object }
+        from_trace: { type: string }
+        from_span: { type: string }
+        added_at: { type: string, format: date-time }
+    DatasetItemList:
+      type: object
+      required: [items, next_cursor, version]
+      additionalProperties: false
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/DatasetItem" } }
+        next_cursor: { type: [string, "null"] }
+        version: { type: integer }
+    NewDatasetItem:
+      type: object
+      required: [input]
+      additionalProperties: false
+      properties:
+        input: { type: [object, array, string] }
+        expected: { type: [object, array, string] }
+        meta: { type: object }
+    NewDatasetItems:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items: { type: array, minItems: 1, maxItems: 1000, items: { $ref: "#/components/schemas/NewDatasetItem" } }
+    ItemsAdded:
+      type: object
+      required: [ids, version]
+      additionalProperties: false
+      properties:
+        ids: { type: array, items: { type: string } }
+        version: { type: integer }
+    FromTraces:
+      type: object
+      required: [filter]
+      additionalProperties: false
+      properties:
+        filter: { $ref: "#/components/schemas/Filter" }
+        limit: { type: integer, minimum: 1, maximum: 10000 }
+    SpansAdded:
+      type: object
+      required: [added, version]
+      additionalProperties: false
+      properties:
+        added: { type: integer }
+        version: { type: integer }
+    Judge:
+      type: object
+      required: [id, name, model_name, instruction, config, filter, sample_percent, enabled, paused_until, version]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        model_name: { type: string }
+        instruction: { type: string }
+        config: { type: string }
+        filter: { $ref: "#/components/schemas/Filter" }
+        sample_percent: { type: integer, minimum: 0, maximum: 100 }
+        enabled: { type: boolean }
+        paused_until: { type: [string, "null"], format: date-time }
+        version: { type: integer }
+    JudgeList:
+      type: object
+      required: [judges, next_cursor, key_set]
+      additionalProperties: false
+      properties:
+        judges: { type: array, items: { $ref: "#/components/schemas/Judge" } }
+        next_cursor: { type: [string, "null"] }
+        key_set: { type: boolean }
+    NewJudge:
+      type: object
+      required: [name, model_name, instruction, config]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        model_name: { type: string }
+        instruction: { type: string }
+        config: { type: string }
+        filter: { $ref: "#/components/schemas/Filter" }
+        sample_percent: { type: integer, minimum: 0, maximum: 100 }
+        enabled: { type: boolean }
+    JudgeChange:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer }
+        name: { type: string }
+        model_name: { type: string }
+        instruction: { type: string }
+        config: { type: string }
+        filter: { $ref: "#/components/schemas/Filter" }
+        sample_percent: { type: integer, minimum: 0, maximum: 100 }
+        enabled: { type: boolean }
+    OneSpan:
+      type: object
+      required: [trace, span]
+      additionalProperties: false
+      properties:
+        trace: { type: string }
+        span: { type: string }
+    Verdict:
+      type: object
+      required: [name, value, reason]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        value: { $ref: "#/components/schemas/ScoreValue" }
+        reason: { type: string }
+    TargetPrompt:
+      type: object
+      required: [name, version]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        version: { type: integer }
+    Target:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        model: { type: string }
+        provider: { type: string }
+        prompt: { $ref: "#/components/schemas/TargetPrompt" }
+    CallSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        temperature: { type: number }
+        max_tokens: { type: integer }
+    Experiment:
+      type: object
+      required: [id, name, dataset, dataset_version, target, settings, judges, state, reason, total, done, failed, made_by, created_at]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        dataset: { type: string }
+        dataset_version: { type: integer }
+        target: { $ref: "#/components/schemas/Target" }
+        settings: { $ref: "#/components/schemas/CallSettings" }
+        judges: { type: array, items: { type: string } }
+        state: { type: string, enum: [queued, running, stopped, finished, failed] }
+        reason: { type: string, enum: ["", evals_key_missing, part_missing, row_not_written], description: why it failed }
+        total: { type: integer }
+        done: { type: integer }
+        failed: { type: integer }
+        made_by: { type: string }
+        created_at: { type: string, format: date-time }
+        rows: { type: array, items: { $ref: "#/components/schemas/ExperimentRow" } }
+        next_cursor: { type: [string, "null"] }
+    ExperimentList:
+      type: object
+      required: [experiments, next_cursor]
+      additionalProperties: false
+      properties:
+        experiments: { type: array, items: { $ref: "#/components/schemas/Experiment" } }
+        next_cursor: { type: [string, "null"] }
+    ExperimentRow:
+      type: object
+      required: [item, trace, ms, credits, error, scores, at]
+      additionalProperties: false
+      properties:
+        item: { type: string }
+        trace: { type: string }
+        ms: { type: integer }
+        credits: { type: integer }
+        error: { type: string }
+        scores: { type: array, items: { $ref: "#/components/schemas/Value" } }
+        at: { type: string, format: date-time }
+        output: { type: string }
+    NewExperiment:
+      type: object
+      required: [name, dataset, target]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        dataset: { type: string }
+        target: { $ref: "#/components/schemas/Target" }
+        settings: { $ref: "#/components/schemas/CallSettings" }
+        judges: { type: array, items: { type: string } }
+    ExperimentSide:
+      type: object
+      required: [id, name, scores, credits, ms, rows, errors]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        name: { type: string }
+        scores: { type: array, items: { $ref: "#/components/schemas/Average" } }
+        credits: { type: integer }
+        ms: { type: number }
+        rows: { type: integer }
+        errors: { type: integer }
+    ExperimentDiffers:
+      type: object
+      required: [item, scores]
+      additionalProperties: false
+      properties:
+        item: { type: string }
+        scores: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/Value" } } }
+    ExperimentsCompared:
+      type: object
+      required: [experiments, differ]
+      additionalProperties: false
+      properties:
+        experiments: { type: array, items: { $ref: "#/components/schemas/ExperimentSide" } }
+        differ: { type: array, items: { $ref: "#/components/schemas/ExperimentDiffers" } }
+        truncated: { type: boolean }
