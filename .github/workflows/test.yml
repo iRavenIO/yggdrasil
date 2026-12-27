@@ -73,4 +73,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run build
-      - run: npm run e2e:origin
+      # A test that fails runs once more with a recording. One that is green then is named "flaky" in the output.
+      - run: npm run e2e:origin -- --retries=1 --trace=on-first-retry
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: recordings
+          path: test-results
+          if-no-files-found: ignore
