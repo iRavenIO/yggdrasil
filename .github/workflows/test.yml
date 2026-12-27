@@ -68,6 +68,8 @@ jobs:
         with:
           go-version-file: serve/go.mod
           cache: false
+      # The pages are measured with scroll bars that lie over them. This machine has no trackpad and would give them a place.
+      - run: defaults write -g AppleShowScrollBars -string WhenScrolling
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run build

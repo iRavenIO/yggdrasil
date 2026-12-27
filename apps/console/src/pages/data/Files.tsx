@@ -86,18 +86,26 @@ export function Files({ space, shelf, shared, write, focused = false, end }: Fil
     const id = from.file?.id;
     let tries = id === undefined ? 0 : 20;
     let frame = 0;
+    const end = performance.now() + 2000;
     // A list that was hidden stands at its top again, and draws its rows once it is seen. So it is
-    // put back where it was, and the button may come a little later.
+    // put back where it was, and the button may come a little later. After some frames the heading has the
+    // focus, for the file may be gone; a slow machine still finds its button, unless the reader went on.
     const find = () => {
       const box = list.current?.querySelector('[data-virtual]');
-      if (box && id !== undefined) box.scrollTop = scrolled.current;
+      if (box && id !== undefined && (tries >= 0 || box.scrollTop === 0))
+        box.scrollTop = scrolled.current;
       const buttons = list.current?.querySelectorAll<HTMLElement>('[data-file]') ?? [];
       const button = [...buttons].find((one) => one.dataset['file'] === id);
       if (id !== undefined && button) button.focus();
       else if (tries > 0) {
         tries -= 1;
         frame = requestAnimationFrame(find);
-      } else heading.current?.focus();
+      } else {
+        if (tries === 0) heading.current?.focus();
+        tries = -1;
+        const waits = document.activeElement === heading.current && performance.now() < end;
+        if (id !== undefined && waits) frame = requestAnimationFrame(find);
+      }
     };
     find();
     return () => cancelAnimationFrame(frame);
