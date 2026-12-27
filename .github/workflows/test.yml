@@ -76,8 +76,11 @@ jobs:
         working-directory: serve
         env:
           GOWORK: 'off'
-      # A test that fails runs once more with a recording. One that is green then is named "flaky" in the output.
-      - run: npm run e2e:origin -- --retries=1 --trace=on-first-retry
+      # A test that fails runs once more, and the recording of its first try is kept. The summary of the run
+      # names each test that is green only then.
+      - run: PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/browser-tests.json" npm run e2e:origin -- --retries=1 --trace=retain-on-first-failure --reporter=dot,json
+      - if: always()
+        run: node scripts/second-try.mjs "$RUNNER_TEMP/browser-tests.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
