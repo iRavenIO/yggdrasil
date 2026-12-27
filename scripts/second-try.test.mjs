@@ -54,6 +54,26 @@ describe('second-try', () => {
     );
   });
 
+  it('does not call a run with an error outside the tests clean', () => {
+    const run = { ...report('expected'), errors: [{ message: 'boom' }] };
+    expect(summaryOf(JSON.stringify(run))).toMatch(/^No test passed only .*errors/);
+  });
+
+  it('does not call a run without tests clean', () => {
+    const run = { errors: [], suites: [] };
+    expect(summaryOf(JSON.stringify(run))).toMatch(/^No test passed only .*errors/);
+  });
+
+  it('keeps the name of a test on one line', () => {
+    const run = report('flaky');
+    run.suites[0].suites[0].specs[0].title = 'first\r\n::error::boom';
+    expect(summaryOf(JSON.stringify(run))).toMatch(/› first ::error::boom$/);
+  });
+
+  it.each(['{}', '[]', 'null'])('takes %s for no report', (text) => {
+    expect(summaryOf(text)).toMatch(/^The tests left no report/);
+  });
+
   it('says that it does not know without a report', () => {
     expect(summaryOf(undefined)).toMatch(/^The tests left no report/);
   });
