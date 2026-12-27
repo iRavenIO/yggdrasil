@@ -1,0 +1,64 @@
+# A tag runs the tests, builds the image for both processors, signs it where it was built and makes the release.
+# Started by hand it builds and publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  image:
+    name: Build the image
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: ghcr.io/iravenio/odin-console:${{ github.event_name == 'push' && github.ref_name || 'try' }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # The signature below says where the image comes from. The index then holds the two processors and nothing else.
+          provenance: false
+      - name: Sign where it was built
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/iravenio/odin-console
+          subject-digest: ${{ steps.build.outputs.digest }}
+      - name: Make the release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/iravenio/odin-console@${{ steps.build.outputs.digest }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Yggdrasil $GITHUB_REF_NAME" --notes "The image is \`$IMAGE\`.
+
+          Check it with \`gh attestation verify oci://$IMAGE --owner iRavenIO\`. The charts that install it are in [asgard](https://github.com/iRavenIO/asgard); what is new is in its [releases](https://github.com/iRavenIO/asgard/blob/main/docs/releases.md)."
