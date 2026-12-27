@@ -15,7 +15,8 @@ function testsOf(suite, path) {
   return own.concat((suite.suites ?? []).flatMap((in_) => testsOf(in_, [...path, in_.title])));
 }
 
-const plain = (text) => text.replace(/[\\`*_[\]<>|~&]/g, '\\$&');
+// One line for each name: a line of its own in the log could be a command to the runner.
+const plain = (text) => text.replace(/\s+/g, ' ').replace(/[\\`*_[\]<>|~&]/g, '\\$&');
 
 export function summary(report) {
   const tests = report.suites.flatMap((file) => testsOf(file, []));
@@ -33,15 +34,12 @@ export function summary(report) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  let report;
+  let text;
   try {
-    report = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+    // A file that is not there and one of another shape both end here.
+    text = summary(JSON.parse(readFileSync(process.argv[2], 'utf8')));
   } catch {
-    report = null;
+    text = 'The tests left no report: it is not known whether one needed a second try.';
   }
-  console.log(
-    report
-      ? summary(report)
-      : 'The tests left no report: it is not known whether one needed a second try.',
-  );
+  console.log(text);
 }
