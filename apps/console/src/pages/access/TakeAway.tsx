@@ -10,6 +10,7 @@ import { useSettings } from '../../api/hooks/odin';
 import { route, userKeys, useReload, useUser, useUserKeys } from '../../api/hooks/accounts';
 import type { User } from '../../api/hooks/accounts';
 import { useMember } from '../../auth/useMember';
+import { useProof } from '../../auth/useProof';
 import { MANAGER } from '../../permissions';
 import { Failure } from './common';
 import { DialogBody } from './DialogForm';
@@ -65,6 +66,7 @@ export function TakeAway({
   const [typed, setTyped] = useState('');
   const choice = useKeyChoice(person.id);
   const act = useAct();
+  const prove = useProof();
   const reloadUsers = useReload(userKeys);
   const reloadMembers = useReload(memberKeys);
   const form = useId();
@@ -95,9 +97,11 @@ export function TakeAway({
   };
   const undo = async (version: number) => {
     try {
-      await api<unknown>('PATCH', route('users', person.id), {
-        body: { version, status: 'active' },
-      });
+      await prove([{ label: t('page.users.activate'), value: person.email || person.name }], () =>
+        api<unknown>('PATCH', route('users', person.id), {
+          body: { version, status: 'active' },
+        }),
+      );
       toast({ id: `back-${person.id}`, title: t('page.takeAway.back'), tone: 'success' });
     } catch {
       toast({ id: `back-${person.id}`, title: t('page.takeAway.notBack'), tone: 'warning' });

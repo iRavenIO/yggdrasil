@@ -214,6 +214,7 @@
     "content_closed": "Ce contenu est fermé.",
     "internal": "Le serveur n’a pas donné de réponse utilisable.",
     "sign_in_again": "Votre connexion est trop ancienne pour cela. Reconnectez-vous, puis recommencez l’action.",
+    "heimdall_too_old": "Heimdall est plus ancien que ce que ce service exige. Il n’indique pas quand une personne a prouvé son identité pour la dernière fois ; se reconnecter ne sert donc à rien. Mettez d’abord Heimdall à niveau.",
     "mail_not_set_up": "L’e-mail n’est pas configuré, aucune invitation ne peut donc être envoyée. Configurez d’abord l’e-mail.",
     "webhook_limit": "Il y a déjà 20 points de terminaison, le maximum. Supprimez-en un d’abord.",
     "first_party": "Ce client fait partie de l’installation et ne peut pas être modifié.",
@@ -340,6 +341,8 @@
       "lastFailed": "Le dernier test a échoué. {{cause}}",
       "changed": "Modifié entre-temps",
       "conflict": "Quelqu’un d’autre a modifié ceci. Tout a été relu : vérifiez et enregistrez de nouveau.",
+      "meanwhile": "Quelqu’un d’autre a enregistré d’autres valeurs depuis l’ouverture de ce formulaire. L’enregistrement envoie chaque champ tel que vous le voyez ici et remplace ces valeurs.",
+      "meanwhileShow": "Afficher les valeurs actuelles",
       "kept": "Enregistré, masqué",
       "replace": "Remplacer",
       "keep": "Garder la valeur enregistrée",
@@ -452,7 +455,6 @@
       "newOwner": "Nouveau propriétaire",
       "person": "{{name}} ({{address}})",
       "transferConfirm": "Transférer et se déconnecter",
-      "signInAgain": "Se reconnecter",
       "ownerStays": "Le propriétaire ne peut pas être retiré",
       "notRead": "Les membres n’ont pas pu être lus",
       "invitesNotRead": "Les invitations n’ont pas pu être lues",
@@ -3761,6 +3763,52 @@
       "otherTitle": "Quelqu’un d’autre s’est connecté",
       "other": "La page a été quittée, car ce qui y était saisi appartient à la session d’une autre personne.",
       "go": "Aller à la console"
+    },
+    "proof": {
+      "title": "Confirmez que c’est bien vous",
+      "text": "Cette modification est importante, et votre dernière connexion date de plus de 10 minutes ou n’a donné aucune preuve. Votre saisie reste ici. Après votre confirmation, la modification est envoyée une seule fois.",
+      "person": "Connecté en tant que",
+      "changes": "Ce qui sera envoyé",
+      "change": "{{label}} : {{value}}",
+      "secret": "une nouvelle valeur, non affichée ici",
+      "added": "{{label}}, ajouté",
+      "removed": "{{label}}, retiré",
+      "domains": "Domaines d’e-mail autorisés",
+      "revokes": "Révoque ces clés",
+      "reset": "retour à la valeur par défaut",
+      "with": "Confirmer avec",
+      "field": {
+        "password": "Mot de passe",
+        "code": "Code de votre application d’authentification ou code de récupération"
+      },
+      "missing": {
+        "password": "Saisissez votre mot de passe.",
+        "code": "Saisissez le code."
+      },
+      "wrong": {
+        "password": "Le mot de passe est incorrect.",
+        "code": "Le code est incorrect ou a déjà été utilisé."
+      },
+      "tooMany": "Trop d’essais incorrects. Réessayez dans 15 minutes au plus. D’ici là, même le bon mot de passe ou le bon code est refusé.",
+      "send": "Confirmer et envoyer",
+      "window": "Se reconnecter dans une nouvelle fenêtre",
+      "orWindow": "Pour utiliser une clé d’accès ou un code reçu par e-mail, reconnectez-vous dans une nouvelle fenêtre.",
+      "opened": "La connexion est ouverte dans une autre fenêtre. La modification est envoyée dès que vous y êtes connecté.",
+      "blocked": "Le navigateur a bloqué la fenêtre. Autorisez les fenêtres pour cette adresse, puis appuyez de nouveau sur le bouton.",
+      "other": "Quelqu’un d’autre s’est connecté dans la fenêtre. Rien n’a été envoyé, et vous êtes toujours connecté ici.",
+      "failed": "La connexion n’a pas fonctionné. Rien n’a été envoyé. Réessayez.",
+      "stillTitle": "Le serveur demande toujours une preuve",
+      "still": "Votre confirmation n’a pas compté comme une nouvelle preuve. Cela peut arriver si vous vous connectez par un autre fournisseur. Rien n’a été enregistré, et votre saisie est toujours là.",
+      "way": {
+        "any": "Reconnectez-vous avec un mot de passe, une clé d’accès ou un code.",
+        "password": "Confirmez avec votre mot de passe.",
+        "code": "Confirmez avec un code de votre application d’authentification ou un code de récupération.",
+        "passkey": "Reconnectez-vous avec votre clé d’accès.",
+        "email_code": "Reconnectez-vous avec un code reçu par e-mail.",
+        "link_by_mail": "Définissez d’abord un mot de passe : demandez le lien sur la page de connexion. Connectez-vous ensuite avec celui-ci.",
+        "link_by_command": "Demandez à la personne qui gère l’installation un lien pour définir un mot de passe. Elle le crée avec la commande heimdall password-link et votre adresse."
+      },
+      "close": "Fermer"
     }
   },
   "nav": {

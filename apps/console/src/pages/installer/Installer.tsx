@@ -3,7 +3,9 @@ import { Button, Skeleton } from '@iraven/odin-ui';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { HandedOver } from '../../auth/AuthProvider';
 import type { Auth } from '../../auth/oidc';
+import { ProofProvider } from '../../auth/Proof';
 import { useTheme } from '../../shell/theme';
 import { Actions, Failure } from './common';
 import { FirstOwner } from './FirstOwner';
@@ -26,8 +28,13 @@ function AsOwner({ auth }: { auth: Auth }) {
   useEffect(() => void auth.start(), [auth]);
 
   if (who.status === 'member' && who.member.role === 'owner') {
-    return <Setup onSignOut={() => void auth.signOut()} />;
+    return (
+      <ProofProvider auth={auth}>
+        <Setup onSignOut={() => void auth.signOut()} />
+      </ProofProvider>
+    );
   }
+  if (who.status === 'handed_over') return <HandedOver />;
   if (who.status === 'loading') {
     return (
       <Frame>

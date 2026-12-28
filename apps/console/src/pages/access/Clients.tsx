@@ -27,6 +27,8 @@ import { detail } from '../../api/errors';
 import { clientKeys, route, useClients, useReload } from '../../api/hooks/accounts';
 import type { Client } from '../../api/hooks/accounts';
 import { useMember } from '../../auth/useMember';
+import { changed, changedList } from '../../auth/changes';
+import { useProof } from '../../auth/useProof';
 import { Empty, PageState } from '../../shell/states';
 import { lines, originProblem, redirectProblem } from './addresses';
 import { Caution, Facts, Failure, OnOff, wideName } from './common';
@@ -176,6 +178,7 @@ function One({
   list: string;
 }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const me = useMember();
   const navigate = useNavigate();
   const reload = useReload(clientKeys);
@@ -214,9 +217,9 @@ function One({
                   trigger={<Button>{t('page.clients.newSecret')}</Button>}
                   onConfirm={() =>
                     act.act(async () => {
-                      const answer = await api<Client>(
-                        'POST',
-                        route('clients', client.id, 'secret'),
+                      const changes = [{ label: client.name, value: t('page.clients.newSecret') }];
+                      const answer = await prove(changes, () =>
+                        api<Client>('POST', route('clients', client.id, 'secret')),
                       );
                       if (answer.secret) onSecret(answer.secret);
                     })
@@ -243,9 +246,17 @@ function One({
             onCheckedChange={(enabled) =>
               void act.act(async () => {
                 try {
-                  await api<unknown>('PATCH', path, {
-                    body: { version: client.version, enabled },
-                  });
+                  const word = t(enabled ? 'common.on' : 'common.off');
+                  await prove(
+                    [
+                      { label: t('page.clients.name'), value: client.name },
+                      { label: t('page.clients.enabled'), value: word },
+                    ],
+                    () =>
+                      api<unknown>('PATCH', path, {
+                        body: { version: client.version, enabled },
+                      }),
+                  );
                 } finally {
                   await reload();
                 }
@@ -335,6 +346,7 @@ function Editor({
   onSecret: (secret: string) => void;
 }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const reload = useReload(clientKeys);
   const save = useAct();
   const [name, setName] = useState(client?.name ?? '');
@@ -389,13 +401,39 @@ function Editor({
         logout_uris: lines(text.logout_uris),
         allowed_origins: lines(text.allowed_origins),
       };
+      // All that is sent and is not as it was: a person must see it before they confirm.
+      const yes = (on: boolean) => t(on ? 'page.rules.yes' : 'page.rules.no');
+      const kindOf = (one: string) => t(`page.clients.kinds.${one}`);
+      const changes = [
+        // By the name it has now, so that a new name does not make it look like another.
+        {
+          label: t(client ? 'page.clients.save' : 'page.clients.add'),
+          value: client ? client.name : name,
+        },
+        ...(client ? changed(t('page.clients.name'), client.name, name) : []),
+        ...changed(t('page.clients.kind'), client && kindOf(client.kind), kindOf(body.kind)),
+        ...(body.own_app === undefined
+          ? []
+          : changed(t('page.clients.ownApp.label'), undefined, yes(body.own_app))),
+        ...changed(
+          t('page.clients.direct'),
+          client && yes(client.direct_signin),
+          yes(body.direct_signin),
+        ),
+        ...changedList(t, t('page.clients.scopes'), client?.scopes, body.scopes),
+        ...fields.flatMap((field) =>
+          changedList(t, t(`page.clients.fields.${field}`), client?.[field], body[field]),
+        ),
+      ];
       let answer: Client;
       try {
-        answer = client
-          ? await api<Client>('PATCH', route('clients', client.id), {
-              body: { ...body, version: client.version },
-            })
-          : await api<Client>('POST', route('clients'), { body });
+        answer = await prove(changes, () =>
+          client
+            ? api<Client>('PATCH', route('clients', client.id), {
+                body: { ...body, version: client.version },
+              })
+            : api<Client>('POST', route('clients'), { body }),
+        );
       } catch (thrown) {
         // What is typed stays; the next save is made from the version read now.
         await reload();

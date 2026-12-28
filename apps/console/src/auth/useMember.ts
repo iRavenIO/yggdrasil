@@ -7,7 +7,6 @@ import type { Identity } from './oidc';
 export const AuthContext = createContext<{
   member: Identity;
   signOut: () => void;
-  signInAgain: (path: string) => void;
 } | null>(null);
 
 function useAuth() {
@@ -30,8 +29,4 @@ export function useMember() {
 
 export function useSignOut() {
   return useAuth().signOut;
-}
-
-export function useSignInAgain() {
-  return useAuth().signInAgain;
 }

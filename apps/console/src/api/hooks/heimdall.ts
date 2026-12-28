@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { useProof } from '../../auth/useProof';
+import type { Change } from '../../auth/useProof';
 import { api } from '../client';
 import type { components, paths } from '../generated/heimdall';
 
@@ -90,18 +92,27 @@ function useWrite<V>(write: (value: V) => Promise<unknown>, keys: readonly unkno
   });
 }
 
+/** Like `useWrite`, for a write that Heimdall may want a proof for. `changes` says in words what is sent. */
+function useProvedWrite<V>(write: (value: V) => Promise<unknown>, keys: readonly unknown[]) {
+  const prove = useProof();
+  return useWrite<{ value: V; changes: Change[] }>(
+    ({ value, changes }) => prove(changes, () => write(value)),
+    keys,
+  );
+}
+
 export const usePutMember = () =>
-  useWrite<Given & { id: string }>(
+  useProvedWrite<Given & { id: string }>(
     ({ id, ...body }) => api<unknown>('PUT', path('members', id), { body }),
     memberKeys,
   );
 export const useTransferOwner = () =>
-  useWrite<string>(
+  useProvedWrite<string>(
     (user) => api<unknown>('POST', '/heimdall/v1/members/transfer-owner', { body: { user } }),
     memberKeys,
   );
 export const useInvite = () =>
-  useWrite<InviteBody>(
+  useProvedWrite<InviteBody>(
     (body) => api<unknown>('POST', '/heimdall/v1/invites', { body }),
     inviteKeys,
   );

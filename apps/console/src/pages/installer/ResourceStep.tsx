@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../api/client';
 import { useOdinSettings, useResources } from '../../api/hooks/install';
 import type { Resource, Setting } from '../../api/hooks/install';
+import { useProof } from '../../auth/useProof';
 import { isRecord } from '../../shell/read';
 import {
   Actions,
@@ -88,10 +89,27 @@ export function ResourceStep({
   mayTest?: boolean;
   maySave?: boolean;
 }) {
+  const { t } = useTranslation();
   const resources = useResources();
   const settings = useOdinSettings();
   const [conflict, setConflict] = useState(false);
+  // From the moment that it is sent, the form stays as it was drawn, whatever is read meanwhile, until
+  // it is saved or somebody else's change is read. A refused write takes nothing away that was typed.
+  const [sent, setSent] = useState<{
+    key: string;
+    resource: Resource;
+    settings: Setting[];
+    /** It was not saved. */
+    failed?: boolean;
+  }>();
+  const now = resources.data?.resources.find((one) => one.name === name);
+  // The write sends every field, so what somebody else saved meanwhile would go unseen.
+  const isOld =
+    sent?.failed === true &&
+    now !== undefined &&
+    JSON.stringify(now.fields) !== JSON.stringify(sent.resource.fields);
   const reload = () => {
+    setSent(undefined);
     setConflict(true);
     void resources.refetch();
     void settings.refetch();
@@ -99,21 +117,48 @@ export function ResourceStep({
   return (
     <>
       {conflict && <Changed />}
-      <Loaded queries={[resources, settings]}>
+      {isOld && (
+        <Told
+          tone="warning"
+          alert
+          word={t('page.install.changed')}
+          more={
+            <Button onClick={() => setSent(undefined)}>{t('page.install.meanwhileShow')}</Button>
+          }
+        >
+          {t('page.install.meanwhile')}
+        </Told>
+      )}
+      <Loaded queries={sent ? [] : [resources, settings]}>
         {() => {
-          const resource = resources.data?.resources.find((one) => one.name === name);
-          if (!resource) {
+          const drawn =
+            sent ??
+            (now && {
+              key: `${resources.dataUpdatedAt}-${settings.dataUpdatedAt}`,
+              resource: now,
+              settings: settings.data?.settings ?? [],
+            });
+          if (!drawn) {
             return <Failure error={new ApiError(0, 'not_found', '')} />;
           }
           return (
             <Form
               // What was read anew replaces what was typed.
-              key={`${resources.dataUpdatedAt}-${settings.dataUpdatedAt}`}
+              key={drawn.key}
               name={name}
-              resource={resource}
-              settings={settings.data?.settings ?? []}
+              resource={drawn.resource}
+              settings={drawn.settings}
               locked={locked}
-              saved={saved}
+              sending={() => setSent({ ...drawn, failed: false })}
+              failed={() => {
+                setSent((one) => one && { ...one, failed: true });
+                // It is not read again by itself, and somebody else may have saved meanwhile.
+                void resources.refetch();
+              }}
+              saved={async () => {
+                await saved();
+                setSent(undefined);
+              }}
               reload={reload}
               mayTest={mayTest}
               maySave={maySave}
@@ -130,6 +175,8 @@ function Form({
   resource,
   settings,
   locked,
+  sending,
+  failed: notSaved,
   saved,
   reload,
   mayTest,
@@ -139,6 +186,10 @@ function Form({
   resource: Resource;
   settings: Setting[];
   locked: boolean;
+  /** Said before the write goes out. */
+  sending: () => void;
+  /** Said when it was not saved. */
+  failed: () => void;
   saved: () => Promise<void>;
   reload: () => void;
   mayTest: boolean;
@@ -163,6 +214,7 @@ function Form({
   const installing = useInInstaller();
   const [wrong, setWrong] = useState<Record<string, string>>({});
   const { busy, error, last, send, clear } = useSend();
+  const prove = useProof();
 
   const isLocked = (field: string) =>
     settings.some((one) => one.name === `odin.resource.${name}.${field}` && one.locked);
@@ -204,6 +256,20 @@ function Form({
     setPassed(undefined);
     clear();
     if (Object.keys(found).length > 0) return;
+    const words = (kind: Kind, sent: unknown) =>
+      kind === 'secret'
+        ? t('page.proof.secret')
+        : kind === 'bool'
+          ? t(sent === true ? 'common.on' : 'common.off')
+          : kind === 'encryption'
+            ? t(`page.install.encryption.${String(sent)}`)
+            : String(sent);
+    const changes = fields
+      .filter(([field]) => field in body)
+      .map(([field, kind]) => ({
+        label: t(`page.install.field.${name}.${field}`),
+        value: words(kind, body[field]),
+      }));
     void send(action, async () => {
       const path = `/odin/v1/resources/${name}`;
       try {
@@ -212,12 +278,14 @@ function Form({
           await api<unknown>('POST', `${path}/test`, { body });
           setPassed(performance.now() - start);
         } else {
-          await api<unknown>('PUT', path, { body });
+          sending();
+          await prove(changes, () => api<unknown>('PUT', path, { body }));
           setSecret('');
           await saved();
         }
       } catch (thrown) {
         if (thrown instanceof ApiError && thrown.code === 'version_conflict') reload();
+        else if (action === 'save') notSaved();
         throw thrown;
       }
     });

@@ -212,6 +212,7 @@
     "content_closed": "This content is closed.",
     "internal": "No usable answer came from the server.",
     "sign_in_again": "Your sign-in is too old for this. Sign in again, then repeat the action.",
+    "heimdall_too_old": "Heimdall is older than this service needs. It does not say when a person last proved who they are, so signing in again does not help. Upgrade Heimdall first.",
     "mail_not_set_up": "Mail is not set up, so no invitation can be sent. Set up mail first.",
     "webhook_limit": "There are already 20 endpoints, which is the most. Delete one first.",
     "first_party": "This client is part of the installation and cannot be changed.",
@@ -338,6 +339,8 @@
       "lastFailed": "The last test failed. {{cause}}",
       "changed": "Changed meanwhile",
       "conflict": "Someone else changed this. It was read again: check it and save once more.",
+      "meanwhile": "Someone else saved other values since this form was opened. Saving sends every field as you see it here and replaces theirs.",
+      "meanwhileShow": "Show the values of now",
       "kept": "Saved, hidden",
       "replace": "Replace",
       "keep": "Keep the saved value",
@@ -450,7 +453,6 @@
       "newOwner": "New owner",
       "person": "{{name}} ({{address}})",
       "transferConfirm": "Transfer and sign out",
-      "signInAgain": "Sign in again",
       "ownerStays": "The owner cannot be removed",
       "notRead": "The members could not be read",
       "invitesNotRead": "The invitations could not be read",
@@ -3683,6 +3685,52 @@
       "otherTitle": "Someone else signed in",
       "other": "The page was left, because what was typed on it belongs to another person's session.",
       "go": "Go to the console"
+    },
+    "proof": {
+      "title": "Confirm that it is you",
+      "text": "This change is important, and your last sign-in is more than 10 minutes old or gave no proof. What you typed stays here. After you confirm, the change is sent once.",
+      "person": "Signed in as",
+      "changes": "This will be sent",
+      "change": "{{label}}: {{value}}",
+      "secret": "a new value, not shown here",
+      "added": "{{label}}, added",
+      "removed": "{{label}}, removed",
+      "domains": "Allowed email domains",
+      "revokes": "Revokes these keys",
+      "reset": "back to the default",
+      "with": "Confirm with",
+      "field": {
+        "password": "Password",
+        "code": "Code from your authenticator app, or a recovery code"
+      },
+      "missing": {
+        "password": "Type your password.",
+        "code": "Type the code."
+      },
+      "wrong": {
+        "password": "The password is wrong.",
+        "code": "The code is wrong or was already used."
+      },
+      "tooMany": "Too many wrong tries. Try again in up to 15 minutes. Until then the right password or code is refused too.",
+      "send": "Confirm and send",
+      "window": "Sign in again in a new window",
+      "orWindow": "To use a passkey or a mailed code, sign in again in a new window.",
+      "opened": "The sign-in is open in another window. The change is sent as soon as you have signed in there.",
+      "blocked": "The browser blocked the window. Allow windows for this address, then press the button again.",
+      "other": "Someone else signed in in the window. Nothing was sent, and you are still signed in here as before.",
+      "failed": "The sign-in did not work. Nothing was sent. Try again.",
+      "stillTitle": "The server still asks for a proof",
+      "still": "Your confirmation did not count as a new proof. This can happen when you sign in through another provider. Nothing was saved, and what you typed is still here.",
+      "way": {
+        "any": "Sign in again with a password, a passkey or a code.",
+        "password": "Confirm with your password.",
+        "code": "Confirm with a code from your authenticator app or with a recovery code.",
+        "passkey": "Sign in again with your passkey.",
+        "email_code": "Sign in again with a code that is mailed to you.",
+        "link_by_mail": "Set a password first: ask for the link on the sign-in page. Then sign in with it.",
+        "link_by_command": "Ask whoever runs the installation for a link to set a password. They make it with the command heimdall password-link and your address."
+      },
+      "close": "Close"
     }
   },
   "nav": {

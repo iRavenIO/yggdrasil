@@ -38,6 +38,8 @@ import {
 } from '../../api/hooks/accounts';
 import type { Group, User, UserListed } from '../../api/hooks/accounts';
 import { useMember } from '../../auth/useMember';
+import { changedList, changedValues } from '../../auth/changes';
+import { useProof } from '../../auth/useProof';
 import { ATTRIBUTE, MANAGER } from '../../permissions';
 import { PageState, useCause } from '../../shell/states';
 import {
@@ -81,10 +83,12 @@ export default function Users({ title }: { title: string }) {
   return id ? <One id={id} title={title} /> : <List title={title} />;
 }
 
+const called = (ids: string[], groups: Group[] = []) =>
+  ids.map((id) => groups.find((one) => one.id === id)?.name ?? id).join(', ');
+
 function GroupNames({ ids }: { ids: string[] }) {
   const groups = useGroups();
-  const names = new Map(groups.data?.groups.map((one) => [one.id, one.name]));
-  return <Text>{ids.map((one) => names.get(one) ?? one).join(', ')}</Text>;
+  return <Text>{called(ids, groups.data?.groups)}</Text>;
 }
 
 const columnsOf = (t: TFunction): ColumnDef<UserListed>[] => [
@@ -333,6 +337,7 @@ function Make({
   onMade: (user: string) => void;
 }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const reload = useReload(userKeys);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -346,15 +351,29 @@ function Make({
     event.preventDefault();
     act(async () => {
       const secret = password.current?.value ?? '';
-      const made = await api<User>('POST', route('users'), {
-        body: {
-          email,
-          display_name: name,
-          email_verified: verified,
-          ...(secret && { password: secret }),
-          ...(chosen.length && { groups: chosen }),
+      const changes = [
+        { label: t('page.users.add'), value: email },
+        { label: t('page.users.name'), value: name },
+        {
+          label: t('page.users.verified'),
+          value: t(verified ? 'page.rules.yes' : 'page.rules.no'),
         },
-      });
+        ...(secret ? [{ label: t('page.users.password'), value: t('page.proof.secret') }] : []),
+        ...(chosen.length
+          ? [{ label: t('page.users.groups'), value: called(chosen, groups) }]
+          : []),
+      ];
+      const made = await prove(changes, () =>
+        api<User>('POST', route('users'), {
+          body: {
+            email,
+            display_name: name,
+            email_verified: verified,
+            ...(secret && { password: secret }),
+            ...(chosen.length && { groups: chosen }),
+          },
+        }),
+      );
       if (password.current) password.current.value = '';
       await reload();
       onClose();
@@ -433,6 +452,7 @@ function One({ id, title }: { id: string; title: string }) {
 
 function Detail({ user, title }: { user: User; title: string }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const me = useMember();
   // What this user did elsewhere, where that product is on.
   const id = encodeURIComponent(user.id);
@@ -455,9 +475,11 @@ function Detail({ user, title }: { user: User; title: string }) {
   const activate = () =>
     status.act(async () => {
       try {
-        await api<unknown>('PATCH', route('users', user.id), {
-          body: { version: user.version, status: 'active' },
-        });
+        await prove([{ label: t('page.users.activate'), value: user.email }], () =>
+          api<unknown>('PATCH', route('users', user.id), {
+            body: { version: user.version, status: 'active' },
+          }),
+        );
       } finally {
         await reload();
       }
@@ -632,6 +654,7 @@ function attributesOf(before: Record<string, unknown>, typed: { key: string; val
 
 function Profile({ user }: { user: User }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const me = useMember();
   const reload = useReload(userKeys);
   const groups = useGroups();
@@ -673,20 +696,36 @@ function Profile({ user }: { user: User }) {
   const conflict = save.error instanceof ApiError && save.error.code === 'version_conflict';
   const send = () =>
     void save.act(async () => {
+      const given = (attributes || Object.keys(marked).length > 0) && {
+        attributes: {
+          ...(attributes ? attributesOf(before, attributes) : others),
+          ...ownFields,
+        },
+      };
+      const changes = [
+        { label: t('page.users.address'), value: user.email },
+        ...(name === undefined ? [] : [{ label: t('page.users.name'), value: name }]),
+        ...(given ? changedValues(t, t('page.users.attributes'), before, given.attributes) : []),
+        ...(chosen
+          ? changedList(
+              t,
+              t('page.users.groups'),
+              user.groups.map((one) => called([one], groups.data?.groups)),
+              chosen.map((one) => called([one], groups.data?.groups)),
+            )
+          : []),
+      ];
       try {
-        await api<unknown>('PATCH', route('users', user.id), {
-          body: {
-            version: user.version,
-            ...(name !== undefined && { display_name: name }),
-            ...((attributes || Object.keys(marked).length > 0) && {
-              attributes: {
-                ...(attributes ? attributesOf(before, attributes) : others),
-                ...ownFields,
-              },
-            }),
-            ...(chosen && { groups: chosen }),
-          },
-        });
+        await prove(changes, () =>
+          api<unknown>('PATCH', route('users', user.id), {
+            body: {
+              version: user.version,
+              ...(name !== undefined && { display_name: name }),
+              ...given,
+              ...(chosen && { groups: chosen }),
+            },
+          }),
+        );
       } catch (thrown) {
         await reload();
         throw thrown;

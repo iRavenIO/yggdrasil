@@ -7,6 +7,10 @@ import { errorText } from '../../api/errors';
 import { ApiError } from '../../api/client';
 import { isExpired } from '../models/wholeCall';
 
+/** "24 Dec 2026": the day stands before the month in every date of the console. */
+export const dayOf = (date: Date, language: string) =>
+  date.toLocaleDateString(language === 'en' ? 'en-GB' : language, { dateStyle: 'medium' });
+
 /** A time in the member's time zone, with UTC on hover. */
 export function When({ at }: { at: string | null | undefined }) {
   const { t, i18n } = useTranslation();
@@ -18,10 +22,7 @@ export function When({ at }: { at: string | null | undefined }) {
       dateTime={date.toISOString()}
       title={date.toUTCString()}
     >
-      {/* "24 Dec 2026": the day stands before the month in every date of the console. */}
-      {date.toLocaleDateString(i18n.language === 'en' ? 'en-GB' : i18n.language, {
-        dateStyle: 'medium',
-      })}
+      {dayOf(date, i18n.language)}
     </time>
   );
 }

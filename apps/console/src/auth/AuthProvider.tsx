@@ -7,6 +7,7 @@ import { errorLabels, shown } from '../api/errors';
 import { useIsOn } from '../api/products';
 import { holdsText } from '../shell/held';
 import type { Auth } from './oidc';
+import { ProofProvider } from './Proof';
 import { AuthContext } from './useMember';
 
 interface Props {
@@ -45,7 +46,6 @@ export function AuthProvider({ auth, hold, children }: Props) {
       shownFor && {
         member: shownFor,
         signOut: () => void auth.signOut(),
-        signInAgain: (path: string) => void auth.signInAgain(path),
       },
     [auth, shownFor],
   );
@@ -54,18 +54,13 @@ export function AuthProvider({ auth, hold, children }: Props) {
   if (value) {
     return (
       <AuthContext value={value}>
-        {children}
+        <ProofProvider auth={auth}>{children}</ProofProvider>
         {!member && <Ended auth={auth} other={() => setKept('other')} />}
       </AuthContext>
     );
   }
   if (state.status === 'handed_over') {
-    return (
-      <main className="p-4">
-        <h1>{t('page.ended.doneTitle')}</h1>
-        <p role="status">{t('page.ended.done')}</p>
-      </main>
-    );
+    return <HandedOver />;
   }
   if (state.status === 'signed_out' && held) return hold;
   if (state.status === 'not_member') {
@@ -92,6 +87,17 @@ export function AuthProvider({ auth, hold, children }: Props) {
     );
   }
   return <p role="status">{t('common.loading')}</p>;
+}
+
+/** In a window that only finished a sign-in which another one waits for. */
+export function HandedOver() {
+  const { t } = useTranslation();
+  return (
+    <main className="p-4">
+      <h1>{t('page.ended.doneTitle')}</h1>
+      <p role="status">{t('page.ended.done')}</p>
+    </main>
+  );
 }
 
 /** Over a page with typed text: the page stays, and the sign-in happens in another tab. */

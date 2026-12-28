@@ -20,6 +20,9 @@ import { api, ApiError } from '../../api/client';
 import { detail, errorText } from '../../api/errors';
 import { settingKeys } from '../../api/hooks/odin';
 import { useMember } from '../../auth/useMember';
+import { changedList, changedValues } from '../../auth/changes';
+import { useProof } from '../../auth/useProof';
+import { isRecord } from '../../shell/read';
 import { Ask, Wrong } from '../installer/common';
 import { Swatch } from '../installer/Swatch';
 import { pairs, problem, texts, written } from './values';
@@ -54,6 +57,7 @@ export function SettingField({
   const client = useQueryClient();
   const named = useSettingName();
   const needed = useNeededRole(setting);
+  const prove = useProof();
   const [draft, setDraft] = useState<unknown>(undefined);
   // A secret stays out of the state: only that something is typed is known to it.
   const secret = useRef('');
@@ -84,13 +88,32 @@ export function SettingField({
     setBusy(true);
     setFailure(undefined);
     const path = `/odin/v1/settings/${encodeURIComponent(setting.name)}`;
+    const words =
+      method === 'DELETE'
+        ? t('page.proof.reset')
+        : setting.type === 'secret'
+          ? t('page.proof.secret')
+          : typeof next === 'boolean'
+            ? t(next ? 'common.on' : 'common.off')
+            : written(next);
+    const now = setting.value;
+    const changes =
+      method === 'DELETE'
+        ? []
+        : Array.isArray(now) && Array.isArray(next)
+          ? changedList(t, label, now.map(String), next.map(String))
+          : setting.type === 'map' && isRecord(now) && isRecord(next)
+            ? changedValues(t, label, now, next)
+            : [];
     try {
-      await api<unknown>(
-        method,
-        path,
-        method === 'PUT'
-          ? { body: { value: next, if_version: setting.version } }
-          : { query: { if_version: setting.version } },
+      await prove(changes.length ? changes : [{ label, value: words }], () =>
+        api<unknown>(
+          method,
+          path,
+          method === 'PUT'
+            ? { body: { value: next, if_version: setting.version } }
+            : { query: { if_version: setting.version } },
+        ),
       );
       await client.invalidateQueries({ queryKey: settingKeys.all });
       setDraft(undefined);

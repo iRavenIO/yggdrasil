@@ -952,3 +952,64 @@ describe.each(['light', 'dark'])('axe, %s', (theme) => {
     themed();
   }, 30_000);
 });
+
+describe('a proof of who is here, after more than 10 minutes', () => {
+  const guarded = (route: string) => {
+    let proved = false;
+    routes[route] = () =>
+      proved
+        ? HttpResponse.json({ ok: true, notes: {} })
+        : fail(403, 'forbidden', { reason: 'sign_in_again' })();
+    routes['GET /heimdall/v1/me'] = json({ id: 'usr_1', email: 'owner@example.com' });
+    routes['GET /heimdall/v1/me/proof'] = json({ proven_at: null, ways: ['password'] });
+    routes['POST /heimdall/v1/me/proof'] = () => {
+      proved = true;
+      return new HttpResponse(null, { status: 204 });
+    };
+  };
+  const confirm = async (user: Awaited<ReturnType<typeof show>>['user'], words: string) => {
+    const asks = await screen.findByRole('dialog', { name: 'Confirm that it is you' });
+    within(asks).getByText(words);
+    await user.type(await within(asks).findByLabelText('Password'), 'mine{Enter}');
+  };
+  const sentTo = (route: string) => writes.filter((one) => one.route === route);
+
+  test('the object store is saved after it, with what was typed', async () => {
+    const route = 'PUT /odin/v1/resources/object_store';
+    guarded(route);
+    const { user } = await setup('object_store', 'Object store');
+    await user.type(await screen.findByLabelText('Bucket'), '2');
+    await user.click(button('Save and go on'));
+    await confirm(user, 'Bucket: odin2');
+    await step('Trace store');
+    expect(sentTo(route)).toHaveLength(2);
+    expect(sentTo(route)[1]).toEqual(sentTo(route)[0]);
+  });
+
+  test('so is what is kept of each call', async () => {
+    const route = 'PUT /odin/v1/settings/saga.capture';
+    guarded(route);
+    const { user } = await setup('capture', 'What is kept');
+    await user.click((await screen.findAllByRole('radio'))[0]!);
+    await user.click(button('Save and go on'));
+    await screen.findByRole('dialog', { name: 'Confirm that it is you' });
+    await user.type(await screen.findByLabelText('Password'), 'mine{Enter}');
+    await waitFor(() => expect(sentTo(route)).toHaveLength(2));
+    expect(sentTo(route)[1]).toEqual(sentTo(route)[0]);
+  });
+
+  test('the window that finished a sign-in for another one says so', async () => {
+    const other = new BroadcastChannel('odin.signin');
+    other.onmessage = ({ data }) => data?.url && other.postMessage({ taken: 'abc' });
+    window.history.replaceState(null, '', '/console/callback?code=c&state=abc');
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={createQueryClient()}>
+          <Root auth={createAuth({ go: () => {}, locks: undefined })} />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+    await screen.findByRole('heading', { name: 'You are signed in' });
+    other.close();
+  });
+});

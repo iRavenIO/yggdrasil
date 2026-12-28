@@ -20,13 +20,15 @@ export function heimdall() {
     role: 'admin' as string | undefined,
     rights: undefined as string[] | undefined,
     sub: 'usr_1',
+    /** Further claims of the access tokens from now on. */
+    claims: {} as Record<string, unknown>,
     expiresIn: 600,
     nonce: '',
     next: 1,
   };
   const tokens = () => {
     const n = log.next++;
-    const access = jwt({ sub: log.sub, role: log.role, rights: log.rights, n });
+    const access = jwt({ sub: log.sub, role: log.role, rights: log.rights, n, ...log.claims });
     log.issued.push(access);
     return {
       access_token: access,

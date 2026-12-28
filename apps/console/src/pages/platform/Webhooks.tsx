@@ -26,6 +26,8 @@ import { api, ApiError } from '../../api/client';
 import { detail, errorLabels, shown } from '../../api/errors';
 import type { components, operations } from '../../api/generated/odin';
 import { useMember } from '../../auth/useMember';
+import { changedList, sameEntries } from '../../auth/changes';
+import { useProof } from '../../auth/useProof';
 import { PageState } from '../../shell/states';
 import { Actions, Failure, Told, useSend } from '../installer/common';
 import { Moment, moment, titled } from './Moment';
@@ -182,10 +184,15 @@ function Create({
   const [url, setUrl] = useState('');
   const [types, setTypes] = useState<string[]>([]);
   const { busy, error, send } = useSend();
+  const prove = useProof();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void send('make', async () => {
-      const made = await api<Webhook>('POST', base, { body: { url, types } });
+      const changes = [
+        { label: t('page.webhooks.make'), value: url },
+        { label: t('page.webhooks.types'), value: types.join(', ') },
+      ];
+      const made = await prove(changes, () => api<Webhook>('POST', base, { body: { url, types } }));
       if (made.secret) onSecret(made.secret);
       setUrl('');
       setTypes([]);
@@ -244,16 +251,33 @@ function One({
   // Undefined is "as the server has it": what is typed outlives a read and a conflict.
   const [url, setUrl] = useState<string>();
   const [types, setTypes] = useState<string[]>();
+  // The types only choose what is sent, so another order of them is no change.
+  const newTypes = types && !sameEntries(hook.types, types) ? types : undefined;
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
   const [conflict, setConflict] = useState(false);
   const { busy, error, send } = useSend();
+  const prove = useProof();
   const path = one(hook.id);
+  const act = (words: string) => ({ label: hook.url, value: words });
 
   const change = (what: string, body: { url?: string; types?: string[]; enabled?: boolean }) =>
     void send(what, async () => {
       setConflict(false);
       try {
-        await api<unknown>('PATCH', path, { body: { ...body, version: hook.version } });
+        const changes = [
+          ...(body.url === undefined ? [] : [act(`${t('page.webhooks.url')}: ${body.url}`)]),
+          ...(body.types
+            ? changedList(t, t('page.webhooks.types'), hook.types, body.types).map((one) =>
+                act(t('page.proof.change', { ...one })),
+              )
+            : []),
+          ...(body.enabled === undefined
+            ? []
+            : [act(t(body.enabled ? 'page.webhooks.on' : 'page.webhooks.off'))]),
+        ];
+        await prove(changes, () =>
+          api<unknown>('PATCH', path, { body: { ...body, version: hook.version } }),
+        );
       } catch (thrown) {
         if (thrown instanceof ApiError && thrown.code === 'version_conflict') {
           setConflict(true);
@@ -280,12 +304,14 @@ function One({
     });
   const renew = () =>
     send('secret', async () => {
-      const answer = await api<{ secret: string }>('POST', `${path}/secret`);
+      const answer = await prove([act(t('page.webhooks.newSecret'))], () =>
+        api<{ secret: string }>('POST', `${path}/secret`),
+      );
       onSecret(answer.secret);
     });
   const remove = () =>
     send('delete', async () => {
-      await api<unknown>('DELETE', path);
+      await prove([act(t('page.webhooks.deleteIt'))], () => api<unknown>('DELETE', path));
       await reload();
     });
   const since = hook.failing_since ? moment(hook.failing_since) : '';
@@ -382,9 +408,12 @@ function One({
         <Actions>
           <Button
             variant={list === undefined ? 'secondary' : 'primary'}
-            disabled={(url === undefined && types === undefined) || busy !== undefined}
+            disabled={(url === undefined && newTypes === undefined) || busy !== undefined}
             onClick={() =>
-              change('save', { ...(url !== undefined && { url }), ...(types && { types }) })
+              change('save', {
+                ...(url !== undefined && { url }),
+                ...(newTypes && { types: newTypes }),
+              })
             }
           >
             {t('page.webhooks.save')}

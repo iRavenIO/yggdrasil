@@ -60,6 +60,20 @@ export function renew(): Promise<void> {
   return renewal;
 }
 
+/** Asked again after each wait: another caller that waited too may have begun the next renewal. */
+export const isRenewing = () => renewal !== undefined;
+
+/** Waits until a renewal that is under way has ended, and one that failed has also ended the session. */
+export async function noRenewal(): Promise<void> {
+  await renewal?.catch(() => {});
+}
+
+/** A token made after now: a renewal that is on its way already may still say what was true before. */
+export async function renewAfresh(): Promise<void> {
+  await renewal?.catch(() => {});
+  await renew();
+}
+
 // The request stops waiting when it is aborted; the renewal itself goes on for the others.
 function unlessAborted(work: Promise<void>, signal: AbortSignal | undefined): Promise<void> {
   if (!signal) return work;
@@ -177,7 +191,10 @@ async function request(
   await renewEarly(signal);
   const used = session?.token()?.value;
   let response = await send(used);
-  if (response.status === 401 && used) {
+  // A wrong password or code says nothing about the token, and is never sent a second time.
+  const wrong =
+    response.status === 401 && (await failure(response.clone())).code === 'invalid_credentials';
+  if (response.status === 401 && used && !wrong) {
     // Another request may have renewed since this one was sent.
     if (session?.token()?.value === used) await unlessAborted(renew(), signal);
     signal?.throwIfAborted();

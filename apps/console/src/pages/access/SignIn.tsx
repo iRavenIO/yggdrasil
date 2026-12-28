@@ -3,9 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
 
+import { ApiError } from '../../api/client';
 import { usePutSetting, useSettings } from '../../api/hooks/odin';
 import type { components } from '../../api/generated/odin';
+import { changedList, sameEntries } from '../../auth/changes';
 import { useMember } from '../../auth/useMember';
+import type { Change } from '../../auth/useProof';
 import { PageState } from '../../shell/states';
 import { Providers } from './Providers';
 
@@ -50,17 +53,35 @@ function Form({ settings, reload }: { settings: Setting[]; reload: () => void })
   const { t } = useTranslation();
   const me = useMember();
   const put = usePutSetting();
+  // The list of attributes as it was when it was sent: a refused write takes nothing away that was typed.
+  const [sent, setSent] = useState<Setting>();
   const find = (name: string) => settings.find((one) => one.name === name);
   const onWays = ways.filter((name) => find(name)?.value === true);
   const mayWrite = (setting: Setting) =>
     me.can('odin.settings.write') && (setting.write_role !== 'owner' || me.role === 'owner');
   // Each write names the version it was made from. A failed one is read again.
-  const write = (setting: Setting, value: unknown) =>
-    put.mutate({ name: setting.name, value, if_version: setting.version }, { onError: reload });
+  const write = (setting: Setting, value: unknown, changes: Change[]) => {
+    if (setting.name === NAMES) setSent(setting);
+    put.mutate(
+      {
+        name: setting.name,
+        value,
+        if_version: setting.version,
+        changes,
+      },
+      {
+        onSuccess: () => setSent(undefined),
+        onError: (error) => {
+          if (error instanceof ApiError && error.code === 'version_conflict') setSent(undefined);
+          reload();
+        },
+      },
+    );
+  };
   const note = (setting: Setting) =>
     setting.locked ? <p className="text-small text-text-muted">{t('page.signIn.locked')}</p> : null;
   const policy = find(POLICY);
-  const names = find(NAMES);
+  const names = sent ?? find(NAMES);
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -83,7 +104,11 @@ function Form({ settings, reload }: { settings: Setting[]; reload: () => void })
                       label={label}
                       checked={on}
                       disabled={setting.locked || last || put.isPending}
-                      onCheckedChange={(next) => write(setting, next)}
+                      onCheckedChange={(next) =>
+                        write(setting, next, [
+                          { label, value: t(next ? 'common.on' : 'common.off') },
+                        ])
+                      }
                     />
                   ) : (
                     <p>
@@ -110,7 +135,15 @@ function Form({ settings, reload }: { settings: Setting[]; reload: () => void })
                   <Select
                     value={String(policy.value)}
                     disabled={policy.locked || put.isPending}
-                    onValueChange={(next) => next !== policy.value && write(policy, next)}
+                    onValueChange={(next) =>
+                      next !== policy.value &&
+                      write(policy, next, [
+                        {
+                          label: t('page.signIn.registration'),
+                          value: t(`page.signIn.policy.${next}`),
+                        },
+                      ])
+                    }
                     options={['closed', 'invite', 'open'].map((value) => ({
                       value,
                       label: t(`page.signIn.policy.${value}`),
@@ -141,7 +174,13 @@ function Form({ settings, reload }: { settings: Setting[]; reload: () => void })
                   key={names.version}
                   start={texts(names.value)}
                   busy={put.isPending}
-                  onSave={(next) => write(names, next)}
+                  onSave={(next) =>
+                    write(
+                      names,
+                      next,
+                      changedList(t, t('page.signIn.attributes'), texts(names.value), next),
+                    )
+                  }
                 />
               ) : (
                 <p>
@@ -171,7 +210,8 @@ function Attributes({
 }) {
   const { t } = useTranslation();
   const [names, setNames] = useState(start);
-  const changed = names.join('\n') !== start.join('\n');
+  // Heimdall looks each name up, so their order means nothing.
+  const changed = !sameEntries(start, names);
   return (
     <div data-keeps className="flex min-w-0 flex-col gap-3">
       <Field label={t('page.signIn.attributes')} help={t('page.signIn.attributesHelp')}>

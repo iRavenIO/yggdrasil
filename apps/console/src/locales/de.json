@@ -212,6 +212,7 @@
     "content_closed": "Dieser Inhalt ist geschlossen.",
     "internal": "Vom Server kam keine brauchbare Antwort.",
     "sign_in_again": "Ihre Anmeldung ist dafür zu alt. Melden Sie sich erneut an und wiederholen Sie die Aktion.",
+    "heimdall_too_old": "Heimdall ist älter, als dieser Dienst es braucht. Es teilt nicht mit, wann eine Person zuletzt nachgewiesen hat, wer sie ist. Eine erneute Anmeldung hilft deshalb nicht. Aktualisieren Sie zuerst Heimdall.",
     "mail_not_set_up": "E-Mail ist nicht eingerichtet, deshalb kann keine Einladung gesendet werden. Richten Sie zuerst E-Mail ein.",
     "webhook_limit": "Es gibt schon 20 Endpunkte, mehr sind nicht möglich. Löschen Sie zuerst einen.",
     "first_party": "Dieser Client gehört zur Installation und kann nicht geändert werden.",
@@ -338,6 +339,8 @@
       "lastFailed": "Der letzte Test ist fehlgeschlagen. {{cause}}",
       "changed": "Inzwischen geändert",
       "conflict": "Jemand anderes hat das geändert. Es wurde neu gelesen: Prüfen Sie es und speichern Sie noch einmal.",
+      "meanwhile": "Jemand anderes hat andere Werte gespeichert, seit dieses Formular geöffnet wurde. Beim Speichern wird jedes Feld so gesendet, wie Sie es hier sehen, und ersetzt diese Werte.",
+      "meanwhileShow": "Aktuelle Werte anzeigen",
       "kept": "Gespeichert, verborgen",
       "replace": "Ersetzen",
       "keep": "Den gespeicherten Wert behalten",
@@ -450,7 +453,6 @@
       "newOwner": "Neuer Eigentümer",
       "person": "{{name}} ({{address}})",
       "transferConfirm": "Übertragen und abmelden",
-      "signInAgain": "Erneut anmelden",
       "ownerStays": "Der Eigentümer kann nicht entfernt werden",
       "notRead": "Die Mitglieder konnten nicht gelesen werden",
       "invitesNotRead": "Die Einladungen konnten nicht gelesen werden",
@@ -3683,6 +3685,52 @@
       "otherTitle": "Jemand anderes hat sich angemeldet",
       "other": "Die Seite wurde verlassen, weil die Eingaben darauf zur Sitzung einer anderen Person gehören.",
       "go": "Zur Konsole"
+    },
+    "proof": {
+      "title": "Bestätigen Sie, dass Sie es sind",
+      "text": "Diese Änderung ist wichtig, und Ihre letzte Anmeldung ist mehr als 10 Minuten alt oder ergab keinen Nachweis. Ihre Eingabe bleibt hier. Nach der Bestätigung wird die Änderung einmal gesendet.",
+      "person": "Angemeldet als",
+      "changes": "Das wird gesendet",
+      "change": "{{label}}: {{value}}",
+      "secret": "ein neuer Wert, hier nicht angezeigt",
+      "added": "{{label}}, hinzugefügt",
+      "removed": "{{label}}, entfernt",
+      "domains": "Erlaubte E-Mail-Domains",
+      "revokes": "Widerruft diese Schlüssel",
+      "reset": "zurück zum Standardwert",
+      "with": "Bestätigen mit",
+      "field": {
+        "password": "Passwort",
+        "code": "Code aus Ihrer Authenticator-App oder ein Wiederherstellungscode"
+      },
+      "missing": {
+        "password": "Geben Sie Ihr Passwort ein.",
+        "code": "Geben Sie den Code ein."
+      },
+      "wrong": {
+        "password": "Das Passwort ist falsch.",
+        "code": "Der Code ist falsch oder wurde schon verwendet."
+      },
+      "tooMany": "Zu viele falsche Versuche. Versuchen Sie es in spätestens 15 Minuten erneut. Bis dahin wird auch das richtige Passwort oder der richtige Code abgelehnt.",
+      "send": "Bestätigen und senden",
+      "window": "In einem neuen Fenster erneut anmelden",
+      "orWindow": "Für einen Passkey oder einen Code per E-Mail melden Sie sich in einem neuen Fenster erneut an.",
+      "opened": "Die Anmeldung ist in einem anderen Fenster geöffnet. Die Änderung wird gesendet, sobald Sie dort angemeldet sind.",
+      "blocked": "Der Browser hat das Fenster blockiert. Erlauben Sie Fenster für diese Adresse und drücken Sie dann erneut die Schaltfläche.",
+      "other": "Im Fenster hat sich jemand anderes angemeldet. Es wurde nichts gesendet, und Sie sind hier weiterhin angemeldet.",
+      "failed": "Die Anmeldung hat nicht funktioniert. Es wurde nichts gesendet. Versuchen Sie es erneut.",
+      "stillTitle": "Der Server verlangt weiterhin einen Nachweis",
+      "still": "Ihre Bestätigung galt nicht als neuer Nachweis. Das kann vorkommen, wenn Sie sich über einen anderen Anbieter anmelden. Es wurde nichts gespeichert, und Ihre Eingabe ist noch da.",
+      "way": {
+        "any": "Melden Sie sich erneut mit einem Passwort, einem Passkey oder einem Code an.",
+        "password": "Bestätigen Sie mit Ihrem Passwort.",
+        "code": "Bestätigen Sie mit einem Code aus Ihrer Authenticator-App oder mit einem Wiederherstellungscode.",
+        "passkey": "Melden Sie sich erneut mit Ihrem Passkey an.",
+        "email_code": "Melden Sie sich erneut mit einem Code an, den Sie per E-Mail erhalten.",
+        "link_by_mail": "Legen Sie zuerst ein Passwort fest: Fordern Sie den Link auf der Anmeldeseite an. Melden Sie sich dann damit an.",
+        "link_by_command": "Bitten Sie die Person, die die Installation betreibt, um einen Link zum Festlegen eines Passworts. Sie erstellt ihn mit dem Befehl heimdall password-link und Ihrer Adresse."
+      },
+      "close": "Schließen"
     }
   },
   "nav": {

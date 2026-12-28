@@ -26,7 +26,7 @@ import {
   useWithdraw,
 } from '../../api/hooks/heimdall';
 import type { Invite, Member } from '../../api/hooks/heimdall';
-import { useMember, useSignInAgain, useSignOut } from '../../auth/useMember';
+import { useMember, useSignOut } from '../../auth/useMember';
 import { useSetting } from '../../api/hooks/odin';
 import { givableRoles, MANAGER } from '../../permissions';
 import { PageState } from '../../shell/states';
@@ -278,12 +278,37 @@ function Lower({
               const revoke = lowers ? choice.revoke() : [];
               put.mutate(
                 {
-                  id: idOf(change.member),
-                  role: change.role,
-                  // Without the list, Heimdall revokes every key of a new manager.
-                  ...((revoke.length || (lowers && change.role === MANAGER)) && {
-                    revoke_keys: revoke,
-                  }),
+                  value: {
+                    id: idOf(change.member),
+                    role: change.role,
+                    // Without the list, Heimdall revokes every key of a new manager.
+                    ...((revoke.length || (lowers && change.role === MANAGER)) && {
+                      revoke_keys: revoke,
+                    }),
+                  },
+                  changes: [
+                    {
+                      // A name can be shared; the address is one person's.
+                      label: t('page.members.roleOf', {
+                        name: t('page.members.person', {
+                          name: nameOf(change.member),
+                          address: change.member.user?.email ?? idOf(change.member),
+                        }),
+                      }),
+                      value: t(`common.role.${change.role}`),
+                    },
+                    ...(revoke.length
+                      ? [
+                          {
+                            label: t('page.proof.revokes'),
+                            value: choice.keys
+                              .filter(({ key }) => revoke.includes(key.id ?? ''))
+                              .map(({ key }) => key.name || key.id)
+                              .join(', '),
+                          },
+                        ]
+                      : []),
+                  ],
                 },
                 { onSuccess: onClose, onError: choice.moved },
               );
@@ -449,7 +474,16 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
           event.preventDefault();
           const given = roles.find((one) => one === role);
           invite.mutate(
-            { email: email.trim(), ...(given && { role: given }) },
+            {
+              value: { email: email.trim(), ...(given && { role: given }) },
+              changes: [
+                { label: t('page.members.invite'), value: email.trim() },
+                {
+                  label: t('page.members.role'),
+                  value: t(given ? `common.role.${given}` : 'page.members.noRole'),
+                },
+              ],
+            },
             { onSuccess: onClose },
           );
         }}
@@ -494,11 +528,15 @@ function Transfer({ rows, onClose }: { rows: Member[]; onClose: () => void }) {
   const { t } = useTranslation();
   const me = useMember();
   const signOut = useSignOut();
-  const signInAgain = useSignInAgain();
   const transfer = useTransferOwner();
   const [user, setUser] = useState('');
-  const error = transfer.error;
-  const stale = error instanceof ApiError && detail(error.details, 'reason') === 'sign_in_again';
+  const people = rows
+    .filter((row) => idOf(row) !== me.id)
+    .map((row) => ({
+      value: idOf(row),
+      label: t('page.members.person', { name: nameOf(row), address: row.user?.email }),
+    }));
+  const next = people.find((one) => one.value === user)?.label ?? user;
 
   return (
     <Dialog
@@ -510,20 +548,19 @@ function Transfer({ rows, onClose }: { rows: Member[]; onClose: () => void }) {
       footer={
         <>
           <Cancel onClose={onClose} disabled={transfer.isPending} />
-          {stale ? (
-            <Button variant="primary" onClick={() => signInAgain('/console/members?transfer=1')}>
-              {t('page.members.signInAgain')}
-            </Button>
-          ) : (
-            <Button
-              variant="danger"
-              disabled={!user}
-              loading={transfer.isPending}
-              onClick={() => transfer.mutate(user, { onSuccess: () => signOut() })}
-            >
-              {t('page.members.transferConfirm')}
-            </Button>
-          )}
+          <Button
+            variant="danger"
+            disabled={!user}
+            loading={transfer.isPending}
+            onClick={() =>
+              transfer.mutate(
+                { value: user, changes: [{ label: t('page.members.newOwner'), value: next }] },
+                { onSuccess: () => signOut() },
+              )
+            }
+          >
+            {t('page.members.transferConfirm')}
+          </Button>
         </>
       }
     >
@@ -532,15 +569,10 @@ function Transfer({ rows, onClose }: { rows: Member[]; onClose: () => void }) {
           value={user}
           onValueChange={setUser}
           labels={{ placeholder: t('common.choose'), empty: t('common.nothing') }}
-          options={rows
-            .filter((row) => idOf(row) !== me.id)
-            .map((row) => ({
-              value: idOf(row),
-              label: t('page.members.person', { name: nameOf(row), address: row.user?.email }),
-            }))}
+          options={people}
         />
       </Field>
-      <Failure error={error} />
+      <Failure error={transfer.error} />
     </Dialog>
   );
 }

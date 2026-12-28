@@ -20,6 +20,8 @@ import { detail } from '../../api/errors';
 import { providerKeys, route, useProviders, useReload } from '../../api/hooks/accounts';
 import type { Provider } from '../../api/hooks/accounts';
 import { useMember } from '../../auth/useMember';
+import { changed, changedList } from '../../auth/changes';
+import { useProof } from '../../auth/useProof';
 import { PageState } from '../../shell/states';
 import { lines } from './addresses';
 import { Caution, Failure, OnOff } from './common';
@@ -85,6 +87,7 @@ export function Providers() {
 
 function One({ provider, may }: { provider: Provider; may: boolean }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const reload = useReload(providerKeys);
   const act = useAct();
   const [editing, setEditing] = useState(false);
@@ -115,9 +118,17 @@ function One({ provider, may }: { provider: Provider; may: boolean }) {
               onCheckedChange={(enabled) =>
                 void act.act(async () => {
                   try {
-                    await api<unknown>('PATCH', path, {
-                      body: { version: provider.version, enabled },
-                    });
+                    const word = t(enabled ? 'common.on' : 'common.off');
+                    await prove(
+                      [
+                        { label: t('page.outside.name'), value: provider.name },
+                        { label: t('page.outside.enabled'), value: word },
+                      ],
+                      () =>
+                        api<unknown>('PATCH', path, {
+                          body: { version: provider.version, enabled },
+                        }),
+                    );
                   } finally {
                     await reload();
                   }
@@ -169,6 +180,7 @@ function One({ provider, may }: { provider: Provider; may: boolean }) {
 
 function Editor({ provider, onClose }: { provider?: Provider; onClose: () => void }) {
   const { t } = useTranslation();
+  const prove = useProof();
   const reload = useReload(providerKeys);
   const save = useAct();
   const [kind, setKind] = useState<string>(provider?.kind ?? 'oidc');
@@ -201,16 +213,45 @@ function Editor({ provider, onClose }: { provider?: Provider; onClose: () => voi
         join_verified_email: join,
         ...(value && { client_secret: value }),
       };
+      const words = (text: string) => text.split(/\s+/).filter(Boolean);
+      const yes = (on: boolean) => t(on ? 'page.rules.yes' : 'page.rules.no');
+      const changes = [
+        // By the name it has now, so that a new name does not make it look like another.
+        {
+          label: t(provider ? 'page.outside.save' : 'page.outside.add'),
+          value: provider ? provider.name : name,
+        },
+        ...(provider
+          ? changed(t('page.outside.name'), provider.name, name)
+          : changed(t('page.outside.kind'), undefined, t(`page.outside.kinds.${kind}`))),
+        ...(!provider && kind === 'oidc'
+          ? changed(t('page.outside.issuer'), undefined, issuer)
+          : []),
+        ...changed(t('page.outside.clientId'), provider?.client_id, client),
+        ...(value ? changed(t('page.outside.secret'), undefined, t('page.proof.secret')) : []),
+        ...changedList(
+          t,
+          t('page.outside.scopes'),
+          provider && words(provider.scopes),
+          words(scopes),
+        ),
+        ...changedList(t, t('page.proof.domains'), provider?.allowed_domains, body.allowed_domains),
+        ...changed(
+          t('page.outside.join'),
+          provider && yes(provider.join_verified_email),
+          yes(join),
+        ),
+      ];
       try {
-        if (provider) {
-          await api<unknown>('PATCH', route('providers', provider.id), {
-            body: { ...body, version: provider.version },
-          });
-        } else {
-          await api<unknown>('POST', route('providers'), {
-            body: { ...body, kind, ...(kind === 'oidc' && { issuer }) },
-          });
-        }
+        await prove(changes, () =>
+          provider
+            ? api<unknown>('PATCH', route('providers', provider.id), {
+                body: { ...body, version: provider.version },
+              })
+            : api<unknown>('POST', route('providers'), {
+                body: { ...body, kind, ...(kind === 'oidc' && { issuer }) },
+              }),
+        );
       } catch (thrown) {
         await reload();
         throw thrown;

@@ -2,10 +2,16 @@
 // only. sessionStorage holds the refresh token and, between the redirect and the callback, the
 // state of the sign-in with its code verifier. Nothing is written to localStorage.
 
-import { ErrorResponse, UserManager, WebStorageStateStore } from 'oidc-client-ts';
+import {
+  ErrorResponse,
+  InMemoryWebStorage,
+  OidcClient,
+  UserManager,
+  WebStorageStateStore,
+} from 'oidc-client-ts';
 import type { StateStore, User } from 'oidc-client-ts';
 
-import { ApiError, connect, renew } from '../api/client';
+import { ApiError, connect, isRenewing, noRenewal, renew } from '../api/client';
 import type { Session } from '../api/client';
 import { claimTab } from './tab';
 import type { Locks } from './tab';
@@ -81,6 +87,8 @@ export function createAuth({
   let ended = false;
   let leaving = false;
   let ask = false;
+  /** A change waits for a proof of who is here. The page stays meanwhile, also if the session ends. */
+  let proving = false;
   let inFlight: Promise<unknown> = Promise.resolve();
   let starting: Promise<void> | undefined;
   let signingIn: Promise<void> | undefined;
@@ -109,21 +117,24 @@ export function createAuth({
     getAllKeys: async () => [],
   };
 
+  const client = {
+    authority,
+    // Given here, so that nothing is fetched before the first redirect.
+    metadata: {
+      issuer: authority,
+      authorization_endpoint: `${authority}/authorize`,
+      token_endpoint: `${authority}/token`,
+      revocation_endpoint: `${authority}/revoke`,
+    },
+    client_id: 'cli_yggdrasil',
+    redirect_uri: origin + CALLBACK,
+    response_type: 'code',
+    scope: 'openid profile email offline_access',
+  };
   const manager = new UserManager(
     {
-      authority,
-      // Given here, so that nothing is fetched before the first redirect.
-      metadata: {
-        issuer: authority,
-        authorization_endpoint: `${authority}/authorize`,
-        token_endpoint: `${authority}/token`,
-        revocation_endpoint: `${authority}/revoke`,
-      },
-      client_id: 'cli_yggdrasil',
-      redirect_uri: origin + CALLBACK,
+      ...client,
       post_logout_redirect_uri: origin + HOME,
-      response_type: 'code',
-      scope: 'openid profile email offline_access',
       automaticSilentRenew: false,
       userStore,
       // Its default is localStorage.
@@ -145,6 +156,13 @@ export function createAuth({
     },
   );
 
+  // For a proof: neither its state nor what comes back is written anywhere before it is known whose it is.
+  const prover = new OidcClient({
+    ...client,
+    stateStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+    requestTimeoutInSeconds: 30,
+  });
+
   const end = (refused = false) => {
     ended = true;
     ask ||= refused;
@@ -152,10 +170,10 @@ export function createAuth({
     last = identity?.id ?? last;
     identity = undefined;
     storage.removeItem(REFRESH_KEY);
-    if (!leaving) set({ status: 'signed_out' });
+    if (!leaving && !proving) set({ status: 'signed_out' });
   };
 
-  const adopt = (user: User) => {
+  const adopt = (user: Pick<User, 'access_token' | 'expires_in' | 'profile'>) => {
     if (ended) return;
     const value = user.access_token;
     const { sub, role, rights } = claims(value);
@@ -235,6 +253,41 @@ export function createAuth({
   };
 
   /**
+   * Waits for the sign-in with this state, which ends in another window. Only pages of this origin are
+   * heard, and of those only the callback of the sign-in that began here. It is heard once.
+   */
+  const awaitCallback = (
+    wanted: string | null,
+    finish: (callback: string, answer: (word: 'taken' | 'failed') => void) => void,
+  ) => {
+    const channel = new BroadcastChannel(HANDOVER);
+    let isClosed = false;
+    const close = () => {
+      isClosed = true;
+      channel.close();
+    };
+    channel.onmessage = ({ data, origin: from }) => {
+      // The channel belongs to one origin. A browser also says which; Node, in the tests, does not.
+      if (from && from !== origin) return;
+      const callback = typeof data?.url === 'string' ? data.url : '';
+      if (!wanted || !URL.canParse(callback)) return;
+      const to = new URL(callback);
+      if (to.origin !== origin || to.pathname !== CALLBACK) return;
+      if (to.searchParams.get('state') !== wanted) return;
+      // At once, so that the other window waits; how it ended is said after the exchange.
+      channel.postMessage({ heard: wanted });
+      channel.onmessage = null;
+      finish(callback, (word) => {
+        // Nobody waits any more, and a closed channel takes no message.
+        if (isClosed) return;
+        channel.postMessage({ [word]: wanted });
+        close();
+      });
+    };
+    return close;
+  };
+
+  /**
    * Readies a sign-in in another tab, so that this page stays as it is. Gives the address to open
    * there, and tells later who signed in: the same person, whose session this tab then has, or
    * another, who gets it only when the page has been left.
@@ -251,18 +304,8 @@ export function createAuth({
       capture = undefined;
     }
     const wanted = new URL(url).searchParams.get('state');
-    const channel = new BroadcastChannel(HANDOVER);
-    channel.onmessage = ({ data }) => {
-      const callback = typeof data?.url === 'string' ? data.url : '';
-      if (!callback || new URL(callback).searchParams.get('state') !== wanted) return;
-      // At once, so that the other tab waits; how it ended is said after the exchange.
-      channel.postMessage({ heard: wanted });
-      channel.onmessage = null;
+    const stop = awaitCallback(wanted, (callback, answer) => {
       ended = false;
-      const answer = (word: 'taken' | 'failed') => {
-        channel.postMessage({ [word]: wanted });
-        channel.close();
-      };
       void manager
         .signinRedirectCallback(callback)
         .then((user) => {
@@ -282,8 +325,71 @@ export function createAuth({
           answer('failed');
           heard('refused', translate(error));
         });
+    });
+    return { url, stop };
+  };
+
+  /** Ends a session that nobody here is to have. Whether Heimdall answers changes nothing. */
+  const discard = (token: string | undefined) => {
+    if (!token) return;
+    const body = new URLSearchParams({ token, client_id: client.client_id });
+    void fetch(`${authority}/revoke`, { method: 'POST', body }).catch(() => {});
+  };
+
+  /** Keeps the page while a change waits for a proof. Returns how to end that. */
+  const hold = () => {
+    proving = true;
+    return () => {
+      proving = false;
+      if (ended && !leaving) set({ status: 'signed_out' });
     };
-    return { url, stop: () => channel.close() };
+  };
+
+  /**
+   * Readies a new sign-in, with the credentials again, in a window of its own. This tab takes the new
+   * session only when `who` came back. Whatever else comes back is ended and changes nothing here.
+   */
+  const prove = async (
+    who: string,
+    heard: (outcome: 'same' | 'other' | 'refused', why?: ApiError) => void,
+  ) => {
+    const { url } = await prover.createSigninRequest({ prompt: 'login' });
+    let stopped = false;
+    const exchange = async (callback: string) => {
+      const user = await prover.processSigninResponse(callback);
+      // A renewal on its way would write its older token over the new one, or end the new session.
+      // Between the last look and taking the new session nothing may wait: one could begin there.
+      while (isRenewing()) await noRenewal();
+      const { sub, role } = claims(user.access_token);
+      const outcome = sub !== who ? 'other' : role ? 'same' : 'refused';
+      if (outcome !== 'same' || stopped || leaving) {
+        discard(user.refresh_token);
+        return outcome === 'same' ? 'refused' : outcome;
+      }
+      ended = false;
+      if (user.refresh_token) storage.setItem(REFRESH_KEY, user.refresh_token);
+      adopt(user);
+      return outcome;
+    };
+    const close = awaitCallback(new URL(url).searchParams.get('state'), (callback, answer) => {
+      exchange(callback).then(
+        (outcome) => {
+          answer(outcome === 'same' ? 'taken' : 'failed');
+          if (!stopped) heard(outcome);
+        },
+        (error) => {
+          answer('failed');
+          if (!stopped) heard('refused', translate(error));
+        },
+      );
+    });
+    return {
+      url,
+      stop: () => {
+        stopped = true;
+        close();
+      },
+    };
   };
 
   const begin = async () => {
@@ -336,11 +442,8 @@ export function createAuth({
           set({ status: 'loading', error: translate(error) });
         })),
     again,
-    /** A new sign-in, with the credentials again, that comes back to this path. */
-    signInAgain: (path: string) =>
-      manager
-        .signinRedirect({ state: consolePath(path), prompt: 'login' })
-        .catch((error) => set({ status: 'loading', error: translate(error) })),
+    hold,
+    prove,
     signOut: async () => {
       leaving = true;
       set({ status: 'loading' });

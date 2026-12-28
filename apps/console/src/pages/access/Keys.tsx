@@ -29,12 +29,23 @@ import {
 } from '../../api/hooks/heimdall';
 import type { Key } from '../../api/hooks/heimdall';
 import { useMember } from '../../auth/useMember';
+import { useProof } from '../../auth/useProof';
 import { keyScopes, scopesFor } from '../../permissions';
 import { useControlWords } from '../../shell/control-words';
 import { Empty, PageSkeleton, PageState } from '../../shell/states';
 import { useAsked } from '../../shell/useAsked';
 import { lastSecondOf, today, zone } from '../meter/days';
-import { Facts, Failure, KeyState, When, keyOver, wideName, RowEnd, rowEnds } from './common';
+import {
+  dayOf,
+  Facts,
+  Failure,
+  KeyState,
+  When,
+  keyOver,
+  wideName,
+  RowEnd,
+  rowEnds,
+} from './common';
 import { DialogBody, DialogFoot } from './DialogForm';
 import { FilterSelect } from './FilterSelect';
 
@@ -357,7 +368,7 @@ export default function Keys({ title }: { title: string }) {
 }
 
 function MakeKey({ onClose, onMade }: { onClose: () => void; onMade: (secret: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const controls = useControlWords();
   const me = useMember();
   const client = useQueryClient();
@@ -368,6 +379,7 @@ function MakeKey({ onClose, onMade }: { onClose: () => void; onMade: (secret: st
   const [chosen, setChosen] = useState<string[]>([]);
   const [error, setError] = useState<unknown>();
   const [working, setWorking] = useState(false);
+  const prove = useProof();
   // State is too late against two presses in one turn.
   const pressed = useRef(false);
 
@@ -383,12 +395,22 @@ function MakeKey({ onClose, onMade }: { onClose: () => void; onMade: (secret: st
     setWorking(true);
     setError(undefined);
     try {
-      const made = await makeKey({
-        name: name.trim(),
-        scopes: chosen,
-        // The key works until the end of that day, in the member's time zone.
-        ...(until && { expires_at: lastSecondOf(until) }),
-      });
+      const changes = [
+        { label: t('page.keys.make'), value: name.trim() },
+        { label: t('page.keys.scopes'), value: chosen.join(', ') },
+        {
+          label: t('page.keys.expires'),
+          value: until ? dayOf(new Date(lastSecondOf(until)), i18n.language) : t('common.never'),
+        },
+      ];
+      const made = await prove(changes, () =>
+        makeKey({
+          name: name.trim(),
+          scopes: chosen,
+          // The key works until the end of that day, in the member's time zone.
+          ...(until && { expires_at: lastSecondOf(until) }),
+        }),
+      );
       void client.invalidateQueries({ queryKey: keyKeys });
       onMade(made.secret ?? '');
     } catch (failed) {

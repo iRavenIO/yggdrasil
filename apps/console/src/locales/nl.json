@@ -212,6 +212,7 @@
     "content_closed": "Deze inhoud is gesloten.",
     "internal": "De server gaf geen bruikbaar antwoord.",
     "sign_in_again": "Je bent hiervoor te lang geleden ingelogd. Log opnieuw in en herhaal de actie.",
+    "heimdall_too_old": "Heimdall is ouder dan deze dienst nodig heeft. Het meldt niet wanneer iemand voor het laatst bewees wie die is, dus opnieuw inloggen helpt niet. Werk eerst Heimdall bij.",
     "mail_not_set_up": "Mail is niet ingesteld, dus er kan geen uitnodiging worden verstuurd. Stel eerst mail in.",
     "webhook_limit": "Er zijn al 20 eindpunten, het hoogste aantal. Verwijder er eerst een.",
     "first_party": "Deze client hoort bij de installatie en kan niet worden gewijzigd.",
@@ -338,6 +339,8 @@
       "lastFailed": "De laatste test is mislukt. {{cause}}",
       "changed": "Intussen gewijzigd",
       "conflict": "Iemand anders heeft dit gewijzigd. Het is opnieuw gelezen: controleer het en sla nog eens op.",
+      "meanwhile": "Iemand anders heeft andere waarden opgeslagen sinds dit formulier werd geopend. Bij opslaan wordt elk veld verstuurd zoals je het hier ziet, en dat vervangt die waarden.",
+      "meanwhileShow": "Huidige waarden tonen",
       "kept": "Opgeslagen, verborgen",
       "replace": "Vervangen",
       "keep": "De opgeslagen waarde houden",
@@ -450,7 +453,6 @@
       "newOwner": "Nieuwe eigenaar",
       "person": "{{name}} ({{address}})",
       "transferConfirm": "Overdragen en uitloggen",
-      "signInAgain": "Opnieuw inloggen",
       "ownerStays": "De eigenaar kan niet worden verwijderd",
       "notRead": "De leden konden niet worden gelezen",
       "invitesNotRead": "De uitnodigingen konden niet worden gelezen",
@@ -3683,6 +3685,52 @@
       "otherTitle": "Iemand anders is ingelogd",
       "other": "De pagina is verlaten, omdat wat erop is getypt bij de sessie van iemand anders hoort.",
       "go": "Naar de console"
+    },
+    "proof": {
+      "title": "Bevestig dat jij het bent",
+      "text": "Deze wijziging is belangrijk, en je laatste inlog is meer dan 10 minuten oud of gaf geen bewijs. Wat je typte, blijft hier staan. Nadat je bevestigt, wordt de wijziging één keer verstuurd.",
+      "person": "Ingelogd als",
+      "changes": "Dit wordt verstuurd",
+      "change": "{{label}}: {{value}}",
+      "secret": "een nieuwe waarde, hier niet getoond",
+      "added": "{{label}}, toegevoegd",
+      "removed": "{{label}}, verwijderd",
+      "domains": "Toegestane e-maildomeinen",
+      "revokes": "Trekt deze sleutels in",
+      "reset": "terug naar de standaardwaarde",
+      "with": "Bevestigen met",
+      "field": {
+        "password": "Wachtwoord",
+        "code": "Code uit je authenticator-app of een herstelcode"
+      },
+      "missing": {
+        "password": "Typ je wachtwoord.",
+        "code": "Typ de code."
+      },
+      "wrong": {
+        "password": "Het wachtwoord is onjuist.",
+        "code": "De code is onjuist of al gebruikt."
+      },
+      "tooMany": "Te veel foute pogingen. Probeer het binnen 15 minuten opnieuw. Tot dan wordt ook het juiste wachtwoord of de juiste code geweigerd.",
+      "send": "Bevestigen en versturen",
+      "window": "Opnieuw inloggen in een nieuw venster",
+      "orWindow": "Wil je een passkey of een code per e-mail gebruiken, log dan opnieuw in in een nieuw venster.",
+      "opened": "Het inloggen staat open in een ander venster. De wijziging wordt verstuurd zodra je daar bent ingelogd.",
+      "blocked": "De browser heeft het venster geblokkeerd. Sta vensters toe voor dit adres en druk daarna opnieuw op de knop.",
+      "other": "Iemand anders heeft in het venster ingelogd. Er is niets verstuurd en jij bent hier nog steeds ingelogd.",
+      "failed": "Inloggen lukte niet. Er is niets verstuurd. Probeer het opnieuw.",
+      "stillTitle": "De server vraagt nog steeds om een bewijs",
+      "still": "Je bevestiging telde niet als nieuw bewijs. Dat kan gebeuren als je via een andere provider inlogt. Er is niets opgeslagen en wat je typte, staat er nog.",
+      "way": {
+        "any": "Log opnieuw in met een wachtwoord, een passkey of een code.",
+        "password": "Bevestig met je wachtwoord.",
+        "code": "Bevestig met een code uit je authenticator-app of met een herstelcode.",
+        "passkey": "Log opnieuw in met je passkey.",
+        "email_code": "Log opnieuw in met een code die je per e-mail krijgt.",
+        "link_by_mail": "Stel eerst een wachtwoord in: vraag de link aan op de inlogpagina. Log daarna daarmee in.",
+        "link_by_command": "Vraag de beheerder van de installatie om een link om een wachtwoord in te stellen. Die maakt de link met de opdracht heimdall password-link en je adres."
+      },
+      "close": "Sluiten"
     }
   },
   "nav": {

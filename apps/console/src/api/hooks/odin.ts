@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useProof } from '../../auth/useProof';
+import type { Change } from '../../auth/useProof';
 import { api } from '../client';
 import type { components } from '../generated/odin';
 
@@ -32,9 +34,15 @@ export function useSetting(name: string) {
 
 export function usePutSetting() {
   const client = useQueryClient();
+  const prove = useProof();
   return useMutation({
-    mutationFn: ({ name, ...body }: SettingWrite & { name: string }) =>
-      api<Setting>('PUT', one(name), { body }),
+    /** `changes` says in words what is sent, for a person who is asked for a proof first. */
+    mutationFn: ({
+      name,
+      changes = [],
+      ...body
+    }: SettingWrite & { name: string; changes?: Change[] }) =>
+      prove(changes, () => api<Setting>('PUT', one(name), { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: settingKeys.all }),
   });
 }

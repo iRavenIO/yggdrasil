@@ -254,31 +254,4 @@ describe('the transfer of the owner', () => {
     await waitFor(() => expect(went.some((url) => url.includes('/logout'))).toBe(true));
     expect(writes()[0]?.body).toBe('{"user":"usr_3"}');
   });
-
-  test('an old sign-in leads through a new one and back, and nothing is sent again', async () => {
-    server.use(
-      http.post(at('/heimdall/v1/members/transfer-owner'), () =>
-        failure(403, 'forbidden', { reason: 'sign_in_again' }),
-      ),
-    );
-    const { user, went, unmount } = await show(log, '/members', 'owner');
-    await user.click(await screen.findByRole('button', { name: 'Transfer ownership' }));
-    await choose(user);
-    await user.click(screen.getByRole('button', { name: 'Transfer and sign out' }));
-    await screen.findByText(/Your sign-in is too old/);
-    await user.click(screen.getByRole('button', { name: 'Sign in again' }));
-    await waitFor(() => expect(went).toHaveLength(1));
-    const url = new URL(went[0] ?? '');
-    expect(url.searchParams.get('prompt')).toBe('login');
-    const stored = window.sessionStorage.getItem(`oidc.${url.searchParams.get('state')}`);
-    expect(stored).toContain('/console/members?transfer=1');
-    expect(writes()).toHaveLength(1);
-
-    unmount();
-    sent.length = 0;
-    await show(log, '/members?transfer=1', 'owner');
-    await screen.findByRole('dialog');
-    await screen.findByRole('combobox', { name: 'New owner' });
-    expect(writes()).toEqual([]);
-  });
 });

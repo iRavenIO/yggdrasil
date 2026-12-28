@@ -49,6 +49,17 @@ export function saved() {
   if (pressed) forget(pressed);
 }
 
+/**
+ * Remembers which form was sent, while a question of the console's own stands over it: what is pressed
+ * there is not the form whose text the next answer saves. Returns how to go back to it.
+ */
+export function keepPressed() {
+  const form = pressed;
+  return () => {
+    pressed = form;
+  };
+}
+
 /** A page that knows of its own unsaved change says so here. Returns how to take it back. */
 export function watchUnsaved(unsaved: { current: boolean }) {
   guards.add(unsaved);

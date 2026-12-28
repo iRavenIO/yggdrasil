@@ -8,8 +8,9 @@ import { Link } from 'react-router';
 
 import { keyKeys, makeKey } from '../../api/hooks/heimdall';
 import { useMember } from '../../auth/useMember';
+import { useProof } from '../../auth/useProof';
 import { leastRole } from '../../permissions';
-import { Failure, When } from '../access/common';
+import { dayOf, Failure, When } from '../access/common';
 import { addDays, lastSecondOf, today, zone } from '../meter/days';
 import { ownPress } from './press';
 import type { useOwnKey } from './queries';
@@ -25,23 +26,35 @@ export function KeyStep(props: {
   main: boolean;
 }) {
   const { own, main } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const me = useMember();
   const client = useQueryClient();
+  const prove = useProof();
   const [secret, setSecret] = useState<string | null>(null);
   const { mutate, error } = useMutation({
     mutationKey: making,
     meta: { quiet: true },
     // It returns nothing: what it returned would stay in the memory of the tab after the step is left.
     mutationFn: async () => {
-      // Another tab, or a request whose answer was lost, may have made it. A repeat makes a second.
-      if (!(await own.none())) return;
-      const made = await makeKey({
-        name: t('page.start.keyName'),
-        scopes: ['huginn.call'],
-        expires_at: lastSecondOf(addDays(today(zone()), DAYS)),
+      const name = t('page.start.keyName');
+      const scopes = ['huginn.call'];
+      const ends = lastSecondOf(addDays(today(zone()), DAYS));
+      const changes = [
+        { label: t('page.keys.make'), value: name },
+        { label: t('page.keys.scopes'), value: scopes.join(', ') },
+        { label: t('page.keys.expires'), value: dayOf(new Date(ends), i18n.language) },
+      ];
+      const made = await prove(changes, async () => {
+        // Another tab, or a request whose answer was lost, may have made it. A repeat makes a second.
+        // Asked again after a proof, which can take minutes.
+        if (!(await own.none())) return;
+        return makeKey({
+          name,
+          scopes,
+          expires_at: ends,
+        });
       });
-      setSecret(made.secret ?? '');
+      if (made) setSecret(made.secret ?? '');
     },
     onSettled: () => client.invalidateQueries({ queryKey: keyKeys }),
   });

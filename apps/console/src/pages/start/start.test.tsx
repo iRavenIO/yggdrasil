@@ -151,6 +151,32 @@ const makeButton = () => screen.findByRole('button', { name: /^Make a key/ });
 const send = () => screen.findByRole('button', { name: /^Send the call/ });
 
 describe('a key', () => {
+  test('the first key can want a proof first; one made meanwhile elsewhere is not made twice', async () => {
+    let isProven = false;
+    make = () => {
+      if (!isProven) return failure(403, 'forbidden', { reason: 'sign_in_again' });
+      keys = [key()];
+      return json({ ...key(), secret }, 201);
+    };
+    server.use(
+      http.get(at('/heimdall/v1/me'), () => json({ id: 'usr_1', email: 'ada@example.com' })),
+      http.get(at('/heimdall/v1/me/proof'), () => json({ proven_at: null, ways: ['password'] })),
+      http.post(at('/heimdall/v1/me/proof'), () => {
+        isProven = true;
+        // Another tab made it while this one asked.
+        keys = [key()];
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = await show(log, '/start', 'developer');
+    await user.click(await makeButton());
+    const asks = await screen.findByRole('dialog', { name: 'Confirm that it is you' });
+    within(asks).getByText('Make a key: First call');
+    await user.type(await within(asks).findByLabelText('Password'), 'correct horse{Enter}');
+    expect(await within(await step('Make a key')).findByText('Done')).toBeTruthy();
+    expect(posts('/heimdall/v1/keys')).toHaveLength(1);
+  });
+
   test('is made once by two presses, shown once, and is nowhere afterwards', async () => {
     const { user, client } = await show(log, '/start', 'developer');
     const button = await makeButton();

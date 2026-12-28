@@ -23,7 +23,7 @@
     "check:locales": "node scripts/check-locales.mjs",
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
-    "e2e:origin": "playwright test apps/console/e2e/origin.spec.ts apps/console/e2e/pages.spec.ts apps/console/e2e/charts.spec.ts apps/console/e2e/calendar.spec.ts apps/console/e2e/focus.spec.ts apps/console/e2e/frame.spec.ts apps/console/e2e/start.spec.ts apps/console/e2e/past.spec.ts apps/console/e2e/whole.spec.ts apps/console/e2e/data.spec.ts apps/console/e2e/rows.spec.ts apps/console/e2e/shared.spec.ts apps/console/e2e/ended.spec.ts apps/console/e2e/gone.spec.ts apps/console/e2e/mail.spec.ts apps/console/e2e/quality.spec.ts",
+    "e2e:origin": "playwright test apps/console/e2e/origin.spec.ts apps/console/e2e/pages.spec.ts apps/console/e2e/charts.spec.ts apps/console/e2e/calendar.spec.ts apps/console/e2e/focus.spec.ts apps/console/e2e/frame.spec.ts apps/console/e2e/start.spec.ts apps/console/e2e/past.spec.ts apps/console/e2e/whole.spec.ts apps/console/e2e/data.spec.ts apps/console/e2e/rows.spec.ts apps/console/e2e/shared.spec.ts apps/console/e2e/ended.spec.ts apps/console/e2e/proof.spec.ts apps/console/e2e/gone.spec.ts apps/console/e2e/mail.spec.ts apps/console/e2e/quality.spec.ts",
     "build": "npm run build --workspaces --if-present && node scripts/build-mail.mjs",
     "storybook": "storybook dev -p 6006 -c packages/ui/.storybook",
     "gen:api": "node scripts/gen-api.mjs"

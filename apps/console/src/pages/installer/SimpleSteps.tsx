@@ -9,6 +9,7 @@ import { startPage, useIsOn } from '../../api/products';
 import { api, ApiError } from '../../api/client';
 import { installationKey, useCapture, useOdinSettings } from '../../api/hooks/install';
 import type { Setting } from '../../api/hooks/install';
+import { useProof } from '../../auth/useProof';
 import { isRecord, textOf } from '../../shell/read';
 import type { Installation } from '../../api/hooks/install';
 import {
@@ -218,6 +219,7 @@ function CaptureForm({
 }) {
   const { t } = useTranslation();
   const { busy, error, send } = useSend();
+  const prove = useProof();
   // A default is no choice of the owner's.
   const [choice, setChoice] = useState(setting.is_set ? textOf(setting.value) : '');
   const [missing, setMissing] = useState(false);
@@ -227,7 +229,11 @@ function CaptureForm({
     if (!choice) return;
     void send('save', async () => {
       try {
-        await put(setting.name, choice, setting.version);
+        const change = {
+          label: t('page.install.capture.label'),
+          value: t(`page.install.capture.${choice}`),
+        };
+        await prove([change], () => put(setting.name, choice, setting.version));
       } catch (thrown) {
         if (thrown instanceof ApiError && thrown.code === 'version_conflict') reload();
         throw thrown;
@@ -308,6 +314,7 @@ function BrandForm({
 }) {
   const { t, i18n } = useTranslation();
   const { busy, error, send } = useSend();
+  const prove = useProof();
   const found = brand.map((field) => ({
     field,
     setting: settings.find((one) => one.name === `odin.brand.${field}`),
@@ -322,7 +329,8 @@ function BrandForm({
         for (const { field, setting } of found) {
           const value = values[field] ?? '';
           if (!setting || setting.locked || value === textOf(setting.value)) continue;
-          await put(setting.name, value, setting.version);
+          const change = { label: t(`page.install.brand.${field}`), value };
+          await prove([change], () => put(setting.name, value, setting.version));
         }
         await api<unknown>('POST', '/odin/v1/install/steps/brand', { body: { done: true } });
       } catch (thrown) {
