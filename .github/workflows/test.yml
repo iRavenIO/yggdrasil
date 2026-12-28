@@ -53,8 +53,7 @@ jobs:
 
   browser:
     name: Test the pages in Chromium
-    # The measures in these tests are those of a browser whose scroll bars take no room, as on macOS.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,11 +67,15 @@ jobs:
         with:
           go-version-file: serve/go.mod
           cache: false
-      # The pages are measured with scroll bars that lie over them. This machine has no trackpad and would give them a place.
-      - run: defaults write -g AppleShowScrollBars -string WhenScrolling
       - run: npm ci
-      - run: npx playwright install chromium
+      # With the fonts of the system for the scripts that the fonts of the product do not hold, such as Arabic.
+      - run: npx playwright install --with-deps chromium
       - run: npm run build
+      # Each file of tests builds this program. The first build is slow, and must not count against the time of a test.
+      - run: go build -o /dev/null .
+        working-directory: serve
+        env:
+          GOWORK: 'off'
       # A test that fails runs once more with a recording. One that is green then is named "flaky" in the output.
       - run: npm run e2e:origin -- --retries=1 --trace=on-first-retry
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

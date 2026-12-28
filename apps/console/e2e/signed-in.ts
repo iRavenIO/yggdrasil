@@ -59,6 +59,14 @@ export async function signIn(
   await page.addInitScript(() => {
     if (window === window.top) window.sessionStorage.setItem('odin.refresh', 'made-up');
   });
+  // The pages keep room for a scroll bar (scrollbar-gutter in tokens.css). It is nothing where the bars
+  // lie over the page, as on macOS, and 15 px elsewhere, also when they are hidden. The measures are
+  // those without it, on every system. Adopted, since the policy of the pages refuses a style element.
+  await page.addInitScript(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('html { scrollbar-gutter: auto !important }');
+    document.adoptedStyleSheets.push(sheet);
+  });
   await page.context().route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) {

@@ -37,6 +37,8 @@ npm run build && npm run e2e:origin
 
 Set `SHOTS` to a folder to get pictures.
 
+The pages are measured without the room that they keep for a scroll bar: `signed-in.ts` takes it away, since its width depends on the system.
+
 `before.spec.ts` checks nothing. It takes a picture of every page, light and dark, wide and narrow, with invented answers, to compare the look before and after a change. The normal run leaves it out. Build first; it takes long:
 
 ```sh
